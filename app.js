@@ -1,0 +1,621 @@
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'warm-cup.language';
+const PREF_KEY = 'warm-cup.prefs';
+const PREF_SCHEMA = 1;
+const DRINKS = ['hojicha', 'ginger', 'cocoa', 'water'];
+const MAX_NOTE_CHARS = 20;
+const HOLD_MS = 2500;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const cupPad = el('cupPad');
+const noteInput = el('noteInput');
+const charCount = el('charCount');
+const shareResult = el('shareResult');
+const shareUrlInput = el('shareUrl');
+const shareBtn = el('shareBtn');
+const copyBtn = el('copyBtn');
+const toastEl = el('toast');
+const coasterReveal = el('coasterReveal');
+const revealedNote = el('revealedNote');
+const holdHint = el('holdHint');
+const closingLine = el('closingLine');
+const holdActions = el('holdActions');
+const soundToggle = el('soundToggle');
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREF_KEY);
+    if (!raw) return { schemaVersion: PREF_SCHEMA, sound: true };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { schemaVersion: PREF_SCHEMA, sound: true };
+    return { schemaVersion: PREF_SCHEMA, sound: parsed.sound !== false };
+  } catch {
+    return { schemaVersion: PREF_SCHEMA, sound: true };
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({ schemaVersion: PREF_SCHEMA, sound: prefs.sound }));
+  } catch {}
+}
+
+let prefs = loadPrefs();
+let mode = 'prepare'; // 'prepare' | 'hold'
+let holdState = 'idle'; // 'idle' | 'holding' | 'ready' | 'revealed'
+let selectedDrink = 'hojicha';
+let incomingNote = '';
+let isPreviewing = false;
+let generatedUrl = '';
+let toastTimer = null;
+let holdRaf = null;
+let holdStartedAt = 0;
+let warmth = 0;
+let lastFrameAt = 0;
+let activePointerId = null;
+
+// Safe global error fallback so users never see a frozen blank screen.
+function showFatalBanner() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showFatalBanner);
+window.addEventListener('unhandledrejection', showFatalBanner);
+el('errorResetBtn').onclick = () => {
+  try { localStorage.removeItem(PREF_KEY); } catch {}
+  try { localStorage.removeItem(LANG_KEY); } catch {}
+  prefs = { schemaVersion: PREF_SCHEMA, sound: true };
+  choice = undefined;
+  el('errorBanner').hidden = true;
+  translate();
+  switchMode('prepare');
+};
+
+// Expose hooks for site.js update guard.
+function isHoldingCup() {
+  return mode === 'hold' && holdState === 'holding';
+}
+function hasUnsentDraft() {
+  return mode === 'prepare' && noteInput.value.trim().length > 0;
+}
+
+// Unicode-safe character helpers (strip control characters, clamp to 20 chars).
+function cleanNote(text) {
+  const stripped = String(text || '').replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+  return [...stripped].slice(0, MAX_NOTE_CHARS).join('');
+}
+
+function noteLength(text) {
+  return [...String(text || '')].length;
+}
+
+function updateCharCount() {
+  const chars = [...noteInput.value];
+  if (chars.length > MAX_NOTE_CHARS) {
+    noteInput.value = chars.slice(0, MAX_NOTE_CHARS).join('');
+  }
+  charCount.textContent = noteLength(noteInput.value) + ' / ' + MAX_NOTE_CHARS;
+}
+
+function setRichText(node, text) {
+  node.replaceChildren();
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.startsWith('**') && part.endsWith('**')) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part.startsWith('`') && part.endsWith('`')) {
+      const code = document.createElement('code');
+      code.dir = 'ltr';
+      code.textContent = part.slice(1, -1);
+      node.append(code);
+    } else {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t() {
+  return messages[currentLang()] || messages.en;
+}
+
+function showToast(msg) {
+  if (toastTimer) clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+    toastTimer = null;
+  }, 1800);
+}
+
+// Gentle ceramic water-bowl resonance synthesized strictly during the 2.5s active hold.
+// Stops and disconnects immediately on release or completion (no silent background audio).
+let audioCtx = null;
+let activeSound = null;
+
+function stopResonance(immediate) {
+  if (!activeSound) return;
+  const s = activeSound;
+  activeSound = null;
+  try {
+    const now = s.ctx.currentTime;
+    s.gain.gain.cancelScheduledValues(now);
+    s.gain.gain.setValueAtTime(Math.max(s.gain.gain.value, 0.0001), now);
+    const fade = immediate ? 0.08 : 0.45;
+    s.gain.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+    s.osc1.stop(now + fade + 0.05);
+    s.osc2.stop(now + fade + 0.05);
+  } catch {}
+}
+
+function startResonance() {
+  if (!prefs.sound) return;
+  stopResonance(true);
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+    const now = audioCtx.currentTime;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.055, now + 0.55);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.exponentialRampToValueAtTime(680, now + HOLD_MS / 1000);
+    filter.Q.setValueAtTime(1.8, now);
+
+    // Warm ceramic harmonic interval (slightly detuned fifth)
+    const baseFreq = selectedDrink === 'cocoa' ? 196 : selectedDrink === 'ginger' ? 246.94 : selectedDrink === 'water' ? 261.63 : 220;
+    const osc1 = audioCtx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(baseFreq, now);
+
+    const osc2 = audioCtx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(baseFreq * 1.498, now);
+
+    const overtoneGain = audioCtx.createGain();
+    overtoneGain.gain.setValueAtTime(0.28, now);
+
+    osc1.connect(filter);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(filter);
+    filter.connect(master);
+    master.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    activeSound = { ctx: audioCtx, gain: master, filter, osc1, osc2 };
+  } catch {
+    activeSound = null;
+  }
+}
+
+function updateResonanceProgress(p) {
+  if (!activeSound) return;
+  try {
+    const now = activeSound.ctx.currentTime;
+    activeSound.filter.frequency.setTargetAtTime(320 + p * 380, now, 0.08);
+    activeSound.gain.gain.setTargetAtTime(0.02 + p * 0.045, now, 0.08);
+  } catch {}
+}
+
+function setWarmth(val) {
+  warmth = Math.max(0, Math.min(1, val));
+  document.documentElement.style.setProperty('--warmth', warmth.toFixed(3));
+}
+
+function cancelHoldLoop() {
+  if (holdRaf !== null) {
+    cancelAnimationFrame(holdRaf);
+    holdRaf = null;
+  }
+}
+
+function renderHoldState() {
+  const words = t();
+  document.body.dataset.state = holdState;
+  if (mode !== 'hold') {
+    cupPad.setAttribute('aria-label', words.cupPreviewAria);
+    cupPad.setAttribute('role', 'group');
+    cupPad.removeAttribute('tabindex');
+    coasterReveal.hidden = true;
+    closingLine.hidden = true;
+    holdActions.hidden = true;
+    return;
+  }
+  cupPad.setAttribute('role', 'button');
+  cupPad.setAttribute('tabindex', '0');
+
+  if (holdState === 'idle') {
+    holdHint.textContent = words.holdPrompt;
+    coasterReveal.hidden = true;
+    closingLine.hidden = true;
+    holdActions.hidden = true;
+    cupPad.setAttribute('aria-label', words.cupAria);
+  } else if (holdState === 'holding') {
+    holdHint.textContent = words.holdingPrompt;
+    coasterReveal.hidden = true;
+    closingLine.hidden = true;
+    holdActions.hidden = true;
+    cupPad.setAttribute('aria-label', words.cupAria);
+  } else if (holdState === 'ready') {
+    holdHint.textContent = words.releasePrompt;
+    coasterReveal.hidden = true;
+    closingLine.hidden = true;
+    holdActions.hidden = true;
+    cupPad.setAttribute('aria-label', words.cupReadyAria);
+  } else if (holdState === 'revealed') {
+    holdHint.textContent = '';
+    const noteText = incomingNote || words.defaultNote;
+    revealedNote.textContent = noteText;
+    coasterReveal.hidden = false;
+    closingLine.textContent = words.closingLine;
+    closingLine.hidden = false;
+    holdActions.hidden = false;
+    cupPad.setAttribute('aria-label', words.cupRevealedAria + ' ' + noteText);
+  }
+}
+
+function tickHold(ts) {
+  if (holdState === 'holding') {
+    const p = Math.min(1, (ts - holdStartedAt) / HOLD_MS);
+    setWarmth(p);
+    updateResonanceProgress(p);
+    if (p >= 1) {
+      holdState = 'ready';
+      renderHoldState();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(28); } catch {}
+      }
+      holdRaf = null;
+      return;
+    }
+    holdRaf = requestAnimationFrame(tickHold);
+  } else if (holdState === 'idle' && warmth > 0) {
+    const dt = Math.max(0, ts - lastFrameAt);
+    lastFrameAt = ts;
+    setWarmth(warmth - dt / 650);
+    if (warmth > 0.005) {
+      holdRaf = requestAnimationFrame(tickHold);
+    } else {
+      setWarmth(0);
+      holdRaf = null;
+    }
+  } else {
+    holdRaf = null;
+  }
+}
+
+function beginHold() {
+  if (mode !== 'hold' || holdState === 'revealed' || holdState === 'holding') return;
+  cancelHoldLoop();
+  holdState = 'holding';
+  holdStartedAt = performance.now() - warmth * HOLD_MS;
+  startResonance();
+  renderHoldState();
+  holdRaf = requestAnimationFrame(tickHold);
+}
+
+function endHold() {
+  if (mode !== 'hold') return;
+  activePointerId = null;
+  if (holdState === 'ready') {
+    stopResonance(false);
+    cancelHoldLoop();
+    holdState = 'revealed';
+    setWarmth(1);
+    renderHoldState();
+    return;
+  }
+  if (holdState === 'holding') {
+    stopResonance(false);
+    cancelHoldLoop();
+    holdState = 'idle';
+    lastFrameAt = performance.now();
+    renderHoldState();
+    holdRaf = requestAnimationFrame(tickHold);
+  }
+}
+
+function selectDrink(drink) {
+  selectedDrink = DRINKS.includes(drink) ? drink : 'hojicha';
+  document.body.dataset.drink = selectedDrink;
+  for (const btn of document.querySelectorAll('.drink-btn')) {
+    btn.setAttribute('aria-pressed', btn.dataset.drinkChoice === selectedDrink ? 'true' : 'false');
+  }
+}
+
+function buildShareHash(drink, rawNote) {
+  const safeDrink = DRINKS.includes(drink) ? drink : 'hojicha';
+  const safeNote = cleanNote(rawNote);
+  let hash = '#d=' + encodeURIComponent(safeDrink);
+  if (safeNote) hash += '&m=' + encodeURIComponent(safeNote);
+  return hash;
+}
+
+function buildShareUrl(drink, rawNote) {
+  const base = location.href.split('#')[0];
+  return base + buildShareHash(drink, rawNote);
+}
+
+function parseHashPayload() {
+  const raw = location.hash.replace(/^#/, '');
+  if (!raw) return null;
+  const params = new URLSearchParams(raw);
+  if (!params.has('d') && !params.has('m')) return null;
+  const d = params.get('d') || 'hojicha';
+  let m = '';
+  try {
+    m = cleanNote(params.get('m') || '');
+  } catch {
+    m = '';
+  }
+  return { drink: DRINKS.includes(d) ? d : 'hojicha', note: m };
+}
+
+function switchMode(nextMode, options = {}) {
+  cancelHoldLoop();
+  stopResonance(true);
+  mode = nextMode;
+  document.body.dataset.mode = mode;
+  el('prepareView').hidden = mode !== 'prepare';
+  el('holdView').hidden = mode !== 'hold';
+  if (mode === 'hold') {
+    isPreviewing = Boolean(options.preview);
+    selectDrink(options.drink || selectedDrink);
+    incomingNote = cleanNote(options.note || '');
+    holdState = 'idle';
+    setWarmth(0);
+  } else {
+    isPreviewing = false;
+    holdState = 'idle';
+    setWarmth(0.08);
+  }
+  renderHoldState();
+}
+
+function renderPrefs() {
+  const words = t();
+  soundToggle.setAttribute('aria-pressed', prefs.sound ? 'true' : 'false');
+  soundToggle.textContent = prefs.sound ? words.soundOn : words.soundOff;
+}
+
+function translate() {
+  const code = currentLang();
+  const words = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = words.appTitle;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.setAttribute('content', words.appDescription);
+  language.options[0].textContent = words.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', words[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (words[key] !== undefined) node.textContent = words[key];
+  }
+  noteInput.setAttribute('placeholder', words.notePlaceholder);
+  shareUrlInput.setAttribute('aria-label', words.shareLink);
+  setRichText(el('helpSend'), words.helpSend);
+  setRichText(el('helpHold'), words.helpHold);
+  setRichText(el('helpPrivacy'), words.helpPrivacy);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const params = new URLSearchParams({ app: 'warm-cup', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderPrefs();
+  renderHoldState();
+}
+
+// Language selector wiring
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Header & Help dialog
+el('version').textContent = RELEASE + ' · Beta';
+el('help').onclick = () => dialog.showModal();
+soundToggle.onclick = () => {
+  prefs.sound = !prefs.sound;
+  if (!prefs.sound) stopResonance(true);
+  savePrefs();
+  renderPrefs();
+};
+
+// Drink choice buttons
+for (const btn of document.querySelectorAll('.drink-btn')) {
+  btn.onclick = () => {
+    selectDrink(btn.dataset.drinkChoice);
+    if (!shareResult.hidden) {
+      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+      shareUrlInput.value = generatedUrl;
+    }
+  };
+}
+
+// Note input & quick calm presets
+noteInput.addEventListener('input', () => {
+  updateCharCount();
+  if (!shareResult.hidden) {
+    generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+    shareUrlInput.value = generatedUrl;
+  }
+});
+
+for (const chip of document.querySelectorAll('.preset-chip')) {
+  chip.onclick = () => {
+    const key = chip.dataset.preset;
+    const text = (t()[key] || '');
+    noteInput.value = cleanNote(text);
+    updateCharCount();
+    if (!shareResult.hidden) {
+      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+      shareUrlInput.value = generatedUrl;
+    }
+    noteInput.focus({ preventScroll: true });
+  };
+}
+
+// Copy helper with safe fallback
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    shareUrlInput.focus();
+    shareUrlInput.select();
+    shareUrlInput.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  }
+}
+
+el('prepareBtn').onclick = () => {
+  generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+  shareUrlInput.value = generatedUrl;
+  shareResult.hidden = false;
+  shareBtn.hidden = false;
+  copyText(generatedUrl).then(ok => {
+    showToast(ok ? t().copiedToast : t().copyFail);
+  });
+};
+
+copyBtn.onclick = async () => {
+  if (!generatedUrl) generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+  shareUrlInput.value = generatedUrl;
+  const ok = await copyText(generatedUrl);
+  showToast(ok ? t().copiedToast : t().copyFail);
+};
+
+shareBtn.onclick = async () => {
+  if (!generatedUrl) generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+  shareUrlInput.value = generatedUrl;
+  const words = t();
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: words.shareTitle, text: words.shareText, url: generatedUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(generatedUrl);
+  showToast(ok ? words.copiedToast : words.copyFail);
+};
+
+el('previewHoldBtn').onclick = () => {
+  switchMode('hold', { drink: selectedDrink, note: noteInput.value, preview: true });
+};
+
+// Receiver hold pad interactions (pointer + keyboard)
+cupPad.addEventListener('pointerdown', event => {
+  if (mode !== 'hold' || holdState === 'revealed') return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  activePointerId = event.pointerId;
+  try { cupPad.setPointerCapture(event.pointerId); } catch {}
+  event.preventDefault();
+  beginHold();
+});
+cupPad.addEventListener('pointerup', event => {
+  if (activePointerId !== null && event.pointerId !== activePointerId) return;
+  endHold();
+});
+cupPad.addEventListener('pointercancel', () => endHold());
+cupPad.addEventListener('contextmenu', event => {
+  if (mode === 'hold' && holdState !== 'revealed') event.preventDefault();
+});
+
+cupPad.addEventListener('keydown', event => {
+  if (mode !== 'hold' || holdState === 'revealed') return;
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    if (!event.repeat) beginHold();
+  }
+});
+cupPad.addEventListener('keyup', event => {
+  if (mode !== 'hold') return;
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    endHold();
+  }
+});
+cupPad.addEventListener('blur', () => {
+  if (holdState === 'holding') endHold();
+});
+
+window.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') endHold();
+});
+
+el('holdAgainBtn').onclick = () => {
+  holdState = 'idle';
+  setWarmth(0);
+  renderHoldState();
+};
+
+el('sendAnotherBtn').onclick = () => {
+  const prevDrink = selectedDrink;
+  const wasPreview = isPreviewing;
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+  }
+  switchMode('prepare');
+  selectDrink(prevDrink);
+  if (!wasPreview) {
+    shareResult.hidden = true;
+    generatedUrl = '';
+  }
+};
+
+window.addEventListener('hashchange', () => {
+  const payload = parseHashPayload();
+  if (payload) switchMode('hold', { drink: payload.drink, note: payload.note });
+});
+
+// Initial boot
+const initial = parseHashPayload();
+translate();
+updateCharCount();
+if (initial) {
+  switchMode('hold', { drink: initial.drink, note: initial.note });
+} else {
+  switchMode('prepare');
+}

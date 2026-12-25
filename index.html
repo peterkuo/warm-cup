@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f3ede2">
+  <meta name="description" content="Warm Cup — send a quiet warm cup and a short note inside a private URL link. Hold for 2.5 seconds to feel the warmth and reveal the message.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Warm Cup">
+  <meta property="og:url" content="https://peterkuo.github.io/warm-cup/">
+  <meta property="og:description" content="Send a quiet warm cup and a short note inside a private URL link. Hold for 2.5 seconds to feel the warmth and reveal the message.">
+  <title>Warm Cup</title>
+  <!-- web:head -->
+  <link rel="canonical" href="https://peterkuo.github.io/warm-cup/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body data-mode="prepare" data-drink="hojicha" data-state="idle">
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong. Reset preferences and reload.</span>
+    <button id="errorResetBtn" type="button" data-text="errorReset">Reset &amp; reload</button>
+  </div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong id="appTitle" data-text="appTitle">Warm Cup</strong>
+        <small id="releaseLine" dir="ltr"><span id="version">v001 · Beta</span> <span id="byline">by TaiOne</span></small>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="stage-wrap" aria-live="polite">
+      <div id="cupPad" class="cup-stage" role="group" aria-label="Ceramic cup preview">
+        <div class="ambient-glow" aria-hidden="true"></div>
+        <svg class="progress-ring" viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="ring-track" cx="130" cy="130" r="118" />
+          <circle id="ringFill" class="ring-fill" cx="130" cy="130" r="118" pathLength="100" />
+        </svg>
+
+        <svg class="cup-art" viewBox="0 0 260 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="glazeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:var(--cup-lit)" />
+              <stop offset="52%" style="stop-color:var(--cup-mid)" />
+              <stop offset="100%" style="stop-color:var(--cup-dark)" />
+            </linearGradient>
+            <linearGradient id="glazeBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:var(--cup-rim)" stop-opacity="0.32" />
+              <stop offset="28%" style="stop-color:var(--cup-rim)" stop-opacity="0" />
+              <stop offset="72%" style="stop-color:#e5d8c5" stop-opacity="0.22" />
+              <stop offset="100%" style="stop-color:#5a4636" stop-opacity="0.28" />
+            </linearGradient>
+            <radialGradient id="cupWarmTint" cx="50%" cy="60%" r="58%">
+              <stop offset="0%" stop-color="#f5b878" stop-opacity="0.58" />
+              <stop offset="68%" stop-color="#d98c4a" stop-opacity="0.2" />
+              <stop offset="100%" stop-color="#d98c4a" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="coasterTop" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#bfa180" />
+              <stop offset="48%" stop-color="#cfb292" />
+              <stop offset="100%" stop-color="#a88867" />
+            </linearGradient>
+            <linearGradient id="coasterEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c5d41" />
+              <stop offset="50%" stop-color="#967354" />
+              <stop offset="100%" stop-color="#6b4e35" />
+            </linearGradient>
+            <radialGradient id="teaSurface" cx="42%" cy="38%" r="62%">
+              <stop offset="0%" style="stop-color:var(--tea-lit)" />
+              <stop offset="72%" style="stop-color:var(--tea-base)" />
+              <stop offset="100%" style="stop-color:var(--tea-deep)" />
+            </radialGradient>
+            <clipPath id="cupBodyClip">
+              <path d="M74 88 C74 132 82 162 96 174 L164 174 C178 162 186 132 186 88 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Faint steam wisps -->
+          <g class="steam-group">
+            <path class="steam steam-1" d="M108 76 C102 60 116 48 109 30 C105 20 111 12 110 8" />
+            <path class="steam steam-2" d="M131 73 C137 56 123 44 130 26 C133 17 128 10 129 6" />
+            <path class="steam steam-3" d="M153 76 C149 62 160 51 154 36 C151 28 156 22 155 18" />
+          </g>
+
+          <!-- Soft shadow under coaster -->
+          <ellipse cx="130" cy="196" rx="84" ry="11" fill="#4f3d2d" opacity="0.16" />
+
+          <!-- Wooden coaster -->
+          <path d="M51 180 L51 189 A79 12 0 0 0 209 189 L209 180 Z" fill="url(#coasterEdge)" />
+          <ellipse cx="130" cy="180" rx="79" ry="12" fill="url(#coasterTop)" />
+          <ellipse cx="130" cy="180" rx="71" ry="9.5" fill="none" stroke="#8e6d4e" stroke-opacity="0.28" stroke-width="0.9" />
+          <path d="M68 179 Q130 173 192 179" fill="none" stroke="#7d5d41" stroke-opacity="0.22" stroke-width="0.8" />
+          <path d="M74 184 Q130 189 186 184" fill="none" stroke="#7d5d41" stroke-opacity="0.18" stroke-width="0.8" />
+
+          <!-- Ceramic foot shadow -->
+          <ellipse cx="130" cy="176" rx="37" ry="4.5" fill="#4a3828" opacity="0.34" />
+
+          <!-- Ceramic body (yunomi shape) -->
+          <path d="M74 88 C74 132 82 162 96 174 L164 174 C178 162 186 132 186 88 Z" fill="url(#glazeGrad)" />
+          <g clip-path="url(#cupBodyClip)">
+            <rect x="70" y="84" width="120" height="94" fill="url(#glazeBaseGrad)" />
+            <!-- Subtle iron kiln speckles -->
+            <circle cx="94" cy="116" r="1" fill="#4d3b2e" opacity="0.24" />
+            <circle cx="118" cy="142" r="0.85" fill="#4d3b2e" opacity="0.22" />
+            <circle cx="152" cy="112" r="1.1" fill="#4d3b2e" opacity="0.2" />
+            <circle cx="164" cy="146" r="0.9" fill="#4d3b2e" opacity="0.25" />
+            <circle cx="104" cy="158" r="0.8" fill="#4d3b2e" opacity="0.2" />
+            <circle cx="140" cy="128" r="0.7" fill="#4d3b2e" opacity="0.18" />
+            <circle cx="88" cy="138" r="0.75" fill="#4d3b2e" opacity="0.2" />
+            <circle cx="130" cy="162" r="0.95" fill="#4d3b2e" opacity="0.18" />
+            <!-- Inner warmth radiance rising as user holds the cup -->
+            <rect class="cup-warm-layer" x="68" y="82" width="124" height="98" fill="url(#cupWarmTint)" />
+          </g>
+          <!-- Tactile rim contour -->
+          <path d="M96 174 L164 174" stroke="#6f5a47" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round" />
+
+          <!-- Rim and tea surface -->
+          <ellipse cx="130" cy="88" rx="56" ry="11.5" style="fill:var(--cup-rim)" />
+          <ellipse cx="130" cy="88.5" rx="49.5" ry="8.8" fill="#dfd2bf" opacity="0.88" />
+          <ellipse cx="130" cy="91.2" rx="46.5" ry="7.2" fill="url(#teaSurface)" />
+          <!-- Quiet surface reflection -->
+          <ellipse cx="114" cy="89.8" rx="14" ry="2.1" fill="#fff7ec" opacity="0.34" />
+        </svg>
+
+        <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
+        <div id="coasterReveal" class="coaster-reveal" hidden>
+          <p id="revealedNote" class="coaster-note"></p>
+        </div>
+      </div>
+
+      <!-- HOLD VIEW CONTROLS -->
+      <div id="holdView" class="hold-view" hidden>
+        <p id="holdHint" class="hold-hint" data-text="holdPrompt">Hold with both hands</p>
+        <p id="closingLine" class="closing-line" data-text="closingLine" hidden>Sip it slow. No need to reply.</p>
+        <div id="holdActions" class="hold-actions" hidden>
+          <button id="holdAgainBtn" type="button" class="ghost-btn" data-text="holdAgain">Hold again</button>
+          <button id="sendAnotherBtn" type="button" class="ghost-btn accent-outline" data-text="sendAnother">Warm one too</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREPARE VIEW -->
+    <section id="prepareView" class="prepare-view">
+      <div class="field-group">
+        <span class="field-label" data-text="drinkLabel">Choose a warm drink</span>
+        <div class="drink-grid" role="group" aria-labelledby="drinkGroupLabel">
+          <span id="drinkGroupLabel" class="sr-only" data-text="drinkLabel">Choose a warm drink</span>
+          <button type="button" class="drink-btn" data-drink-choice="hojicha" aria-pressed="true">
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-5Z"/><path d="M17 11.5h1.5a2 2 0 0 1 0 4H17"/><path d="M9.5 6.5c0-1.2 1-1.5 1-2.5M13 6.5c0-1.2 1-1.5 1-2.5"/></svg>
+            <span data-text="drinkHojicha">Roasted tea</span>
+          </button>
+          <button type="button" class="drink-btn" data-drink-choice="ginger" aria-pressed="false">
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-5Z"/><path d="M8.5 14c1.2-.8 2.8-.8 4 0s2.8.8 4 0"/><path d="M11 6.2c.8-1 2.2-1 2.2-.2s-1.2 1-1.2 2"/></svg>
+            <span data-text="drinkGinger">Ginger tea</span>
+          </button>
+          <button type="button" class="drink-btn" data-drink-choice="cocoa" aria-pressed="false">
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h12v5.5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V9.5Z"/><path d="M17 11.5h1.8a2 2 0 0 1 0 4H17"/><path d="M7 9.5c1-1.3 2.5-1.3 4-.2 1.5-1.1 3-1.1 4 .2"/></svg>
+            <span data-text="drinkCocoa">Hot cocoa</span>
+          </button>
+          <button type="button" class="drink-btn" data-drink-choice="water" aria-pressed="false">
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11l-1.2 12a2 2 0 0 1-2 1.8H9.7a2 2 0 0 1-2-1.8L6.5 6.5Z"/><path d="M7.5 12c1.8-.9 3.6-.9 5.2 0s3.4.9 4-.2"/></svg>
+            <span data-text="drinkWater">Warm water</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label class="field-label" for="noteInput" data-text="noteLabel">Leave a short note</label>
+          <span id="charCount" class="char-count" dir="ltr">0 / 20</span>
+        </div>
+        <input id="noteInput" class="note-input" type="text" autocomplete="off" spellcheck="false" placeholder="On the table. Sip slow.">
+        <div class="preset-row" aria-label="Quick notes">
+          <button type="button" class="preset-chip" data-preset="preset1" data-text="preset1">Get home safe. Sip.</button>
+          <button type="button" class="preset-chip" data-preset="preset2" data-text="preset2">Rest. Tomorrow waits</button>
+          <button type="button" class="preset-chip" data-preset="preset3" data-text="preset3">Cold out. Warm up.</button>
+          <button type="button" class="preset-chip" data-preset="preset4" data-text="preset4">No rush. Goodnight.</button>
+        </div>
+      </div>
+
+      <button id="prepareBtn" type="button" class="primary-btn" data-text="prepareBtn">Prepare link</button>
+
+      <div id="shareResult" class="share-result" aria-live="polite" hidden>
+        <p class="share-caption" data-text="linkReady">Tucked into the URL hash. Nothing is uploaded.</p>
+        <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link">
+        <div class="share-actions">
+          <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
+          <button id="shareBtn" type="button" class="ghost-btn accent-outline" data-text="shareLink">Share link</button>
+          <button id="previewHoldBtn" type="button" class="ghost-btn" data-text="previewHold">Try holding it</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <h3 data-text="helpTitle">How it works</h3>
+    <p id="helpSend" class="help-para"></p>
+    <p id="helpHold" class="help-para"></p>
+    <p id="helpPrivacy" class="help-para"></p>
+
+    <h3 data-text="prefsTitle">Preferences</h3>
+    <div class="pref-row">
+      <span data-text="soundLabel">Warm resonance sound</span>
+      <button id="soundToggle" type="button" class="toggle-btn" aria-pressed="true" data-text="soundOn">On</button>
+    </div>
+    <p class="pref-hint" data-text="soundHint">Plays a faint ceramic water resonance only while holding for 2.5s. Silent mode may mute it; the warmth glow still works.</p>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="warm-cup.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=warm-cup&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
