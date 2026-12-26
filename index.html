@@ -34,7 +34,7 @@
     <header class="topbar">
       <div class="brand-line">
         <strong id="appTitle" data-text="appTitle">Warm Cup</strong>
-        <small id="releaseLine" dir="ltr"><span id="version">v001 · Beta</span> <span id="byline">by TaiOne</span></small>
+        <small id="releaseLine" dir="ltr"><span id="version">v002 · Beta</span> <span id="byline">by TaiOne</span></small>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -134,16 +134,17 @@
           <!-- Quiet surface reflection -->
           <ellipse cx="114" cy="89.8" rx="14" ry="2.1" fill="#fff7ec" opacity="0.34" />
         </svg>
+      </div>
 
-        <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
-        <div id="coasterReveal" class="coaster-reveal" hidden>
-          <p id="revealedNote" class="coaster-note"></p>
-        </div>
+      <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
+      <div id="coasterReveal" class="coaster-reveal" hidden>
+        <p id="revealedNote" class="coaster-note"></p>
       </div>
 
       <!-- HOLD VIEW CONTROLS -->
       <div id="holdView" class="hold-view" hidden>
         <p id="holdHint" class="hold-hint" data-text="holdPrompt">Hold with both hands</p>
+        <button id="backEditBtn" type="button" class="text-back-btn" data-text="backToEdit" hidden>← Back to edit</button>
         <p id="closingLine" class="closing-line" data-text="closingLine" hidden>Sip it slow. No need to reply.</p>
         <div id="holdActions" class="hold-actions" hidden>
           <button id="holdAgainBtn" type="button" class="ghost-btn" data-text="holdAgain">Hold again</button>
@@ -171,7 +172,7 @@
             <span data-text="drinkCocoa">Hot cocoa</span>
           </button>
           <button type="button" class="drink-btn" data-drink-choice="water" aria-pressed="false">
-            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11l-1.2 12a2 2 0 0 1-2 1.8H9.7a2 2 0 0 1-2-1.8L6.5 6.5Z"/><path d="M7.5 12c1.8-.9 3.6-.9 5.2 0s3.4.9 4-.2"/></svg>
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-5Z"/><path d="M7.5 13.5c1.5-.8 3-.8 4.5 0s3 .8 4.5 0"/><path d="M11 6.5c0-1 .8-1.4.8-2.2"/></svg>
             <span data-text="drinkWater">Warm water</span>
           </button>
         </div>
@@ -194,18 +195,19 @@
       <button id="prepareBtn" type="button" class="primary-btn" data-text="prepareBtn">Prepare link</button>
 
       <div id="shareResult" class="share-result" aria-live="polite" hidden>
-        <p class="share-caption" data-text="linkReady">Tucked into the URL hash. Nothing is uploaded.</p>
-        <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link">
+        <p class="share-caption" data-text="linkReady">Tucked into a private link. Nothing is uploaded.</p>
+        <p id="shareDefaultNote" class="share-default-note" hidden></p>
+        <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link" hidden>
         <div class="share-actions">
-          <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
           <button id="shareBtn" type="button" class="ghost-btn accent-outline" data-text="shareLink">Share link</button>
+          <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
           <button id="previewHoldBtn" type="button" class="ghost-btn" data-text="previewHold">Try holding it</button>
         </div>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">

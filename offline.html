@@ -69,12 +69,13 @@ body[data-drink="water"] {
 
 * { box-sizing: border-box }
 
-:root { --top-gap: 40px }
+:root { --top-gap: 16px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px) }
+  :root { --top-gap: clamp(14px, 2.4svh, 32px) }
+  body[data-mode="hold"] { --top-gap: clamp(24px, 4.5svh, 52px) }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 12px }
 }
 
 body {
@@ -132,7 +133,7 @@ body {
   width: min(100%, 36rem);
   min-width: 0;
   display: grid;
-  gap: clamp(10px, 1.8vh, 18px);
+  gap: clamp(8px, 1.4vh, 14px);
 }
 
 body[data-mode="hold"] .shell {
@@ -218,20 +219,20 @@ button:active { filter: brightness(0.93) }
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  padding-block: clamp(4px, 1.5vh, 14px);
+  padding-block: 0;
 }
 
 body[data-mode="hold"] .stage-wrap {
   align-self: center;
-  padding-bottom: clamp(24px, 6vh, 56px);
-  gap: 18px;
+  padding-bottom: clamp(20px, 5vh, 48px);
+  gap: 14px;
 }
 
 .cup-stage {
   position: relative;
-  width: min(54vw, 212px);
+  width: min(40vw, 152px);
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
@@ -240,7 +241,7 @@ body[data-mode="hold"] .stage-wrap {
 
 @media (min-width: 520px) {
   .cup-stage {
-    width: 232px;
+    width: 184px;
   }
 }
 
@@ -316,7 +317,11 @@ body[data-state="revealed"] .ring-fill {
 
 .cup-art path,
 .cup-art ellipse {
-  transition: fill 0.45s ease, stop-color 0.45s ease;
+  transition: fill 0.45s ease;
+}
+
+.cup-art stop {
+  transition: stop-color 0.45s ease;
 }
 
 .cup-warm-layer {
@@ -345,14 +350,12 @@ body[data-state="revealed"] .ring-fill {
   100% { transform: translateY(-10px); opacity: 0 }
 }
 
-/* Note revealed gently above the wooden coaster */
+/* Note revealed gently above the wooden coaster (normal flow to prevent multi-line overlap) */
 .coaster-reveal {
-  position: absolute;
-  left: 50%;
-  bottom: -14px;
-  transform: translateX(-50%);
-  width: max(88%, 220px);
-  max-width: min(90vw, 340px);
+  position: relative;
+  z-index: 2;
+  margin-top: -18px;
+  width: min(88vw, 320px);
   padding: 10px 16px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(208, 180, 148, 0.96) 0%, rgba(182, 150, 118, 0.96) 100%);
@@ -376,8 +379,8 @@ body[data-state="revealed"] .ring-fill {
 }
 
 @keyframes riseNote {
-  from { opacity: 0; transform: translate(-50%, 10px) }
-  to { opacity: 1; transform: translate(-50%, 0) }
+  from { opacity: 0; transform: translateY(10px) }
+  to { opacity: 1; transform: translateY(0) }
 }
 
 /* Hold view text & actions */
@@ -390,6 +393,17 @@ body[data-state="revealed"] .ring-fill {
   text-align: center;
 }
 .hold-view[hidden] { display: none }
+
+.text-back-btn {
+  min-height: var(--tap-min);
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+.text-back-btn:hover { color: var(--ink); border-color: var(--line); background: var(--surface) }
+.text-back-btn[hidden] { display: none }
 
 .hold-hint {
   margin: 0;
@@ -430,14 +444,14 @@ body[data-state="ready"] .hold-hint {
 /* Prepare view */
 .prepare-view {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
 }
 .prepare-view[hidden] { display: none }
 
 .field-group {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .label-row {
@@ -569,8 +583,8 @@ body[data-state="ready"] .hold-hint {
 
 .share-result {
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -583,6 +597,13 @@ body[data-state="ready"] .hold-hint {
   color: var(--soft);
 }
 
+.share-default-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--accent);
+}
+.share-default-note[hidden] { display: none }
+
 .share-url {
   width: 100%;
   min-height: 44px;
@@ -594,6 +615,7 @@ body[data-state="ready"] .hold-hint {
   border-radius: 10px;
   user-select: text;
 }
+.share-url[hidden] { display: none }
 
 .share-actions {
   display: flex;
@@ -605,11 +627,19 @@ body[data-state="ready"] .hold-hint {
   flex: 1 0 auto;
 }
 
-/* Toast without layout shift */
+.primary-share {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Toast without layout shift (Top Layer via popover="manual" when supported) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  inset: auto auto max(20px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   padding: 9px 18px;
@@ -720,7 +750,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     <header class="topbar">
       <div class="brand-line">
         <strong id="appTitle" data-text="appTitle">Warm Cup</strong>
-        <small id="releaseLine" dir="ltr"><span id="version">v001 · Beta</span> <span id="byline">by TaiOne</span></small>
+        <small id="releaseLine" dir="ltr"><span id="version">v002 · Beta</span> <span id="byline">by TaiOne</span></small>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -820,16 +850,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <!-- Quiet surface reflection -->
           <ellipse cx="114" cy="89.8" rx="14" ry="2.1" fill="#fff7ec" opacity="0.34" />
         </svg>
+      </div>
 
-        <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
-        <div id="coasterReveal" class="coaster-reveal" hidden>
-          <p id="revealedNote" class="coaster-note"></p>
-        </div>
+      <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
+      <div id="coasterReveal" class="coaster-reveal" hidden>
+        <p id="revealedNote" class="coaster-note"></p>
       </div>
 
       <!-- HOLD VIEW CONTROLS -->
       <div id="holdView" class="hold-view" hidden>
         <p id="holdHint" class="hold-hint" data-text="holdPrompt">Hold with both hands</p>
+        <button id="backEditBtn" type="button" class="text-back-btn" data-text="backToEdit" hidden>← Back to edit</button>
         <p id="closingLine" class="closing-line" data-text="closingLine" hidden>Sip it slow. No need to reply.</p>
         <div id="holdActions" class="hold-actions" hidden>
           <button id="holdAgainBtn" type="button" class="ghost-btn" data-text="holdAgain">Hold again</button>
@@ -857,7 +888,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
             <span data-text="drinkCocoa">Hot cocoa</span>
           </button>
           <button type="button" class="drink-btn" data-drink-choice="water" aria-pressed="false">
-            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11l-1.2 12a2 2 0 0 1-2 1.8H9.7a2 2 0 0 1-2-1.8L6.5 6.5Z"/><path d="M7.5 12c1.8-.9 3.6-.9 5.2 0s3.4.9 4-.2"/></svg>
+            <svg class="drink-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-5Z"/><path d="M7.5 13.5c1.5-.8 3-.8 4.5 0s3 .8 4.5 0"/><path d="M11 6.5c0-1 .8-1.4.8-2.2"/></svg>
             <span data-text="drinkWater">Warm water</span>
           </button>
         </div>
@@ -880,18 +911,19 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
       <button id="prepareBtn" type="button" class="primary-btn" data-text="prepareBtn">Prepare link</button>
 
       <div id="shareResult" class="share-result" aria-live="polite" hidden>
-        <p class="share-caption" data-text="linkReady">Tucked into the URL hash. Nothing is uploaded.</p>
-        <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link">
+        <p class="share-caption" data-text="linkReady">Tucked into a private link. Nothing is uploaded.</p>
+        <p id="shareDefaultNote" class="share-default-note" hidden></p>
+        <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link" hidden>
         <div class="share-actions">
-          <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
           <button id="shareBtn" type="button" class="ghost-btn accent-outline" data-text="shareLink">Share link</button>
+          <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
           <button id="previewHoldBtn" type="button" class="ghost-btn" data-text="previewHold">Try holding it</button>
         </div>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
@@ -942,7 +974,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -997,7 +1029,9 @@ const messages = {
     "copyLink": "Copy link",
     "shareLink": "Share link",
     "previewHold": "Try holding it",
-    "linkReady": "Tucked into the URL hash. Nothing is uploaded.",
+    "linkReady": "Tucked into a private link. Nothing is uploaded.",
+    "defaultNoteHint": "Default note:",
+    "backToEdit": "← Back to edit",
     "copiedToast": "Link copied",
     "copyFail": "Select and copy the link below",
     "holdPrompt": "Hold with both hands",
@@ -1075,7 +1109,9 @@ const messages = {
     "copyLink": "複製連結",
     "shareLink": "分享給對方",
     "previewHold": "先試捧一次",
-    "linkReady": "飲品與這句話已收進網址，不會上傳。",
+    "linkReady": "已收進專屬私密連結，不經任何伺服器。",
+    "defaultNoteHint": "將附預設叮嚀：",
+    "backToEdit": "← 回去改字",
     "copiedToast": "已複製連結",
     "copyFail": "請長按或選取下方網址複製",
     "holdPrompt": "長按雙手捧杯",
@@ -1153,7 +1189,9 @@ const messages = {
     "copyLink": "复制链接",
     "shareLink": "分享给对方",
     "previewHold": "先试捧一次",
-    "linkReady": "饮品与这句话已收进链接，不会上传。",
+    "linkReady": "已收进专属私密链接，不经任何服务器。",
+    "defaultNoteHint": "将附默认叮咛：",
+    "backToEdit": "← 回去改字",
     "copiedToast": "已复制链接",
     "copyFail": "请长按或选取下方链接复制",
     "holdPrompt": "长按双手捧杯",
@@ -1231,7 +1269,9 @@ const messages = {
     "copyLink": "リンクをコピー",
     "shareLink": "シェアする",
     "previewHold": "先に試してみる",
-    "linkReady": "リンクの # に入れました。送信はされません。",
+    "linkReady": "専用のリンクにそっと包みました。送信はされません。",
+    "defaultNoteHint": "そのまま送る言葉：",
+    "backToEdit": "← 書き直す",
     "copiedToast": "コピーしました",
     "copyFail": "下のリンクを選んでコピーしてください",
     "holdPrompt": "長押しで両手で包む",
@@ -1309,7 +1349,9 @@ const messages = {
     "copyLink": "링크 복사",
     "shareLink": "공유하기",
     "previewHold": "미리 감싸보기",
-    "linkReady": "링크 뒤 #에만 담겼으며 업로드되지 않습니다.",
+    "linkReady": "전용 링크에 담았으며 서버로 전송되지 않습니다.",
+    "defaultNoteHint": "기본 문구:",
+    "backToEdit": "← 다시 쓰기",
     "copiedToast": "복사했어요",
     "copyFail": "아래 링크를 선택해 복사하세요",
     "holdPrompt": "길게 눌러 두 손으로 감싸기",
@@ -1387,7 +1429,9 @@ const messages = {
     "copyLink": "Copiar enlace",
     "shareLink": "Compartir",
     "previewHold": "Probar",
-    "linkReady": "Guardado en el # del enlace. Sin subir datos.",
+    "linkReady": "Guardado en un enlace privado. Sin subir datos.",
+    "defaultNoteHint": "Nota predeterminada:",
+    "backToEdit": "← Volver a editar",
     "copiedToast": "Enlace copiado",
     "copyFail": "Copia el enlace de abajo",
     "holdPrompt": "Mantén pulsado con calma",
@@ -1465,7 +1509,9 @@ const messages = {
     "copyLink": "Copiar link",
     "shareLink": "Compartilhar",
     "previewHold": "Experimentar",
-    "linkReady": "Guardado no # do link. Nada é enviado.",
+    "linkReady": "Guardado em um link privado. Nada é enviado.",
+    "defaultNoteHint": "Recado padrão:",
+    "backToEdit": "← Voltar e editar",
     "copiedToast": "Link copiado",
     "copyFail": "Copie o link abaixo",
     "holdPrompt": "Segure com as duas mãos",
@@ -1543,7 +1589,9 @@ const messages = {
     "copyLink": "Copier le lien",
     "shareLink": "Partager",
     "previewHold": "Essayer",
-    "linkReady": "Glissé dans le # du lien. Aucun envoi.",
+    "linkReady": "Glissé dans un lien privé. Aucun envoi.",
+    "defaultNoteHint": "Mot par défaut :",
+    "backToEdit": "← Modifier",
     "copiedToast": "Lien copié",
     "copyFail": "Copiez le lien ci-dessous",
     "holdPrompt": "Maintenir à deux mains",
@@ -1621,7 +1669,9 @@ const messages = {
     "copyLink": "Link kopieren",
     "shareLink": "Teilen",
     "previewHold": "Ausprobieren",
-    "linkReady": "Im #-Link abgelegt. Nichts wird hochgeladen.",
+    "linkReady": "In einem privaten Link verstaut. Kein Upload.",
+    "defaultNoteHint": "Standardnotiz:",
+    "backToEdit": "← Bearbeiten",
     "copiedToast": "Link kopiert",
     "copyFail": "Link unten kopieren",
     "holdPrompt": "Mit beiden Händen halten",
@@ -1699,7 +1749,9 @@ const messages = {
     "copyLink": "Copia link",
     "shareLink": "Condividi",
     "previewHold": "Prova",
-    "linkReady": "Salvato nel # del link. Nessun caricamento.",
+    "linkReady": "Racchiuso in un link privato. Nessun invio.",
+    "defaultNoteHint": "Nota predefinita:",
+    "backToEdit": "← Torna a modificare",
     "copiedToast": "Link copiato",
     "copyFail": "Copia il link qui sotto",
     "holdPrompt": "Tieni premuto con calma",
@@ -1777,7 +1829,9 @@ const messages = {
     "copyLink": "Копировать",
     "shareLink": "Поделиться",
     "previewHold": "Попробовать",
-    "linkReady": "Записано в # ссылки. Без загрузки.",
+    "linkReady": "Спрятано в приватной ссылке. Без загрузки.",
+    "defaultNoteHint": "Текст по умолчанию:",
+    "backToEdit": "← Изменить",
     "copiedToast": "Ссылка скопирована",
     "copyFail": "Скопируйте ссылку ниже",
     "holdPrompt": "Удерживайте ладонями",
@@ -1855,7 +1909,9 @@ const messages = {
     "copyLink": "Kopyala",
     "shareLink": "Paylaş",
     "previewHold": "Dene",
-    "linkReady": "Bağlantı # kısmında saklanır, yüklenmez.",
+    "linkReady": "Özel bağlantıda saklanır, sunucuya yüklenmez.",
+    "defaultNoteHint": "Varsayılan not:",
+    "backToEdit": "← Düzenlemeye dön",
     "copiedToast": "Kopyalandı",
     "copyFail": "Aşağıdaki bağlantıyı kopyalayın",
     "holdPrompt": "İki elinle basılı tut",
@@ -1933,7 +1989,9 @@ const messages = {
     "copyLink": "نسخ الرابط",
     "shareLink": "مشاركة",
     "previewHold": "جرّب",
-    "linkReady": "حُفظ داخل # بالرابط فقط، دون رفع.",
+    "linkReady": "حُفظ في رابط خاص دون أي رفع للبيانات.",
+    "defaultNoteHint": "الرسالة الافتراضية:",
+    "backToEdit": "→ العودة للتعديل",
     "copiedToast": "تم النسخ",
     "copyFail": "انسخ الرابط أدناه",
     "holdPrompt": "اضغط مطولاً بيديك",
@@ -2011,7 +2069,9 @@ const messages = {
     "copyLink": "कॉपी करें",
     "shareLink": "साझा करें",
     "previewHold": "आज़माएँ",
-    "linkReady": "लिंक के # में सहेजा गया, अपलोड नहीं।",
+    "linkReady": "निजी लिंक में सहेजा गया, कुछ भी अपलोड नहीं।",
+    "defaultNoteHint": "डिफ़ॉल्ट संदेश:",
+    "backToEdit": "← संपादन पर लौटें",
     "copiedToast": "कॉपी हो गया",
     "copyFail": "नीचे का लिंक कॉपी करें",
     "holdPrompt": "दोनों हाथों से थामे रखें",
@@ -2089,7 +2149,9 @@ const messages = {
     "copyLink": "কপি করুন",
     "shareLink": "শেয়ার করুন",
     "previewHold": "চেষ্টা করুন",
-    "linkReady": "লিংকের # অংশেই রাখা হয়েছে।",
+    "linkReady": "একটি ব্যক্তিগত লিংকে রাখা হয়েছে, আপলোড নয়।",
+    "defaultNoteHint": "ডিফল্ট বার্তা:",
+    "backToEdit": "← সম্পাদনায় ফিরুন",
     "copiedToast": "কপি হয়েছে",
     "copyFail": "নিচের লিংক কপি করুন",
     "holdPrompt": "দুই হাতে চেপে ধরুন",
@@ -2167,7 +2229,9 @@ const messages = {
     "copyLink": "Salin tautan",
     "shareLink": "Bagikan",
     "previewHold": "Coba pegang",
-    "linkReady": "Tersimpan di # tautan, tanpa unggah.",
+    "linkReady": "Disimpan dalam tautan pribadi, tanpa unggah.",
+    "defaultNoteHint": "Pesan bawaan:",
+    "backToEdit": "← Kembali mengedit",
     "copiedToast": "Tautan disalin",
     "copyFail": "Salin tautan di bawah",
     "holdPrompt": "Tahan dengan dua tangan",
@@ -2245,7 +2309,9 @@ const messages = {
     "copyLink": "Sao chép",
     "shareLink": "Chia sẻ",
     "previewHold": "Thử ôm chén",
-    "linkReady": "Lưu trong # của liên kết, không tải lên.",
+    "linkReady": "Gói gọn trong liên kết riêng, không tải lên.",
+    "defaultNoteHint": "Lời nhắn mặc định:",
+    "backToEdit": "← Quay lại sửa",
     "copiedToast": "Đã sao chép",
     "copyFail": "Sao chép liên kết bên dưới",
     "holdPrompt": "Giữ lâu bằng hai tay",
@@ -2323,7 +2389,9 @@ const messages = {
     "copyLink": "คัดลอกลิงก์",
     "shareLink": "แชร์",
     "previewHold": "ลองประคองดู",
-    "linkReady": "เก็บไว้ใน # ของลิงก์ ไม่อัปโหลด",
+    "linkReady": "เก็บไว้ในลิงก์ส่วนตัว ไม่อัปโหลดใด ๆ",
+    "defaultNoteHint": "ข้อความเริ่มต้น:",
+    "backToEdit": "← กลับไปแก้ไข",
     "copiedToast": "คัดลอกแล้ว",
     "copyFail": "คัดลอกลิงก์ด้านล่าง",
     "holdPrompt": "กดค้างประคองสองมือ",
@@ -2390,14 +2458,17 @@ const noteInput = el('noteInput');
 const charCount = el('charCount');
 const shareResult = el('shareResult');
 const shareUrlInput = el('shareUrl');
+const shareDefaultNote = el('shareDefaultNote');
 const shareBtn = el('shareBtn');
 const copyBtn = el('copyBtn');
 const toastEl = el('toast');
 const coasterReveal = el('coasterReveal');
 const revealedNote = el('revealedNote');
 const holdHint = el('holdHint');
+const backEditBtn = el('backEditBtn');
 const closingLine = el('closingLine');
 const holdActions = el('holdActions');
+const sendAnotherBtn = el('sendAnotherBtn');
 const soundToggle = el('soundToggle');
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
@@ -2433,7 +2504,8 @@ let holdRaf = null;
 let holdStartedAt = 0;
 let warmth = 0;
 let lastFrameAt = 0;
-let activePointerId = null;
+const activePointers = new Set();
+let isComposingNote = false;
 
 // Safe global error fallback so users never see a frozen blank screen.
 function showFatalBanner() {
@@ -2510,7 +2582,13 @@ function showToast(msg) {
   if (toastTimer) clearTimeout(toastTimer);
   toastEl.textContent = msg;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try { toastEl.showPopover(); } catch {}
+  }
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try { toastEl.hidePopover(); } catch {}
+    }
     toastEl.hidden = true;
     toastTimer = null;
   }, 1800);
@@ -2612,6 +2690,7 @@ function renderHoldState() {
     cupPad.setAttribute('role', 'group');
     cupPad.removeAttribute('tabindex');
     coasterReveal.hidden = true;
+    backEditBtn.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     return;
@@ -2621,29 +2700,34 @@ function renderHoldState() {
 
   if (holdState === 'idle') {
     holdHint.textContent = words.holdPrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupAria);
   } else if (holdState === 'holding') {
     holdHint.textContent = words.holdingPrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupAria);
   } else if (holdState === 'ready') {
     holdHint.textContent = words.releasePrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupReadyAria);
   } else if (holdState === 'revealed') {
     holdHint.textContent = '';
+    backEditBtn.hidden = true;
     const noteText = incomingNote || words.defaultNote;
     revealedNote.textContent = noteText;
     coasterReveal.hidden = false;
     closingLine.textContent = words.closingLine;
     closingLine.hidden = false;
+    sendAnotherBtn.textContent = isPreviewing ? words.backToEdit : words.sendAnother;
     holdActions.hidden = false;
     cupPad.setAttribute('aria-label', words.cupRevealedAria + ' ' + noteText);
   }
@@ -2691,8 +2775,8 @@ function beginHold() {
 
 function endHold() {
   if (mode !== 'hold') return;
-  activePointerId = null;
   if (holdState === 'ready') {
+    activePointers.clear();
     stopResonance(false);
     cancelHoldLoop();
     holdState = 'revealed';
@@ -2727,7 +2811,9 @@ function buildShareHash(drink, rawNote) {
 }
 
 function buildShareUrl(drink, rawNote) {
-  const base = location.href.split('#')[0];
+  const base = location.protocol === 'file:'
+    ? location.href.split('#')[0].split('?')[0]
+    : location.origin + location.pathname;
   return base + buildShareHash(drink, rawNote);
 }
 
@@ -2747,6 +2833,7 @@ function parseHashPayload() {
 }
 
 function switchMode(nextMode, options = {}) {
+  activePointers.clear();
   cancelHoldLoop();
   stopResonance(true);
   mode = nextMode;
@@ -2801,6 +2888,7 @@ function translate() {
   }
   renderPrefs();
   renderHoldState();
+  updateSharePreviewNote();
 }
 
 // Language selector wiring
@@ -2831,24 +2919,50 @@ soundToggle.onclick = () => {
   renderPrefs();
 };
 
+function updateSharePreviewNote() {
+  if (shareResult.hidden) {
+    shareDefaultNote.hidden = true;
+    return;
+  }
+  const safe = cleanNote(noteInput.value);
+  if (!safe) {
+    const words = t();
+    shareDefaultNote.textContent = words.defaultNoteHint + ' ' + words.defaultNote;
+    shareDefaultNote.hidden = false;
+  } else {
+    shareDefaultNote.hidden = true;
+  }
+}
+
+function syncShareIfOpen() {
+  if (!shareResult.hidden) {
+    generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+    shareUrlInput.value = generatedUrl;
+    updateSharePreviewNote();
+  }
+}
+
 // Drink choice buttons
 for (const btn of document.querySelectorAll('.drink-btn')) {
   btn.onclick = () => {
     selectDrink(btn.dataset.drinkChoice);
-    if (!shareResult.hidden) {
-      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-      shareUrlInput.value = generatedUrl;
-    }
+    syncShareIfOpen();
   };
 }
 
-// Note input & quick calm presets
-noteInput.addEventListener('input', () => {
+// Note input & quick calm presets (IME composition safe)
+noteInput.addEventListener('compositionstart', () => {
+  isComposingNote = true;
+});
+noteInput.addEventListener('compositionend', () => {
+  isComposingNote = false;
   updateCharCount();
-  if (!shareResult.hidden) {
-    generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-    shareUrlInput.value = generatedUrl;
-  }
+  syncShareIfOpen();
+});
+noteInput.addEventListener('input', event => {
+  if (event.isComposing || isComposingNote) return;
+  updateCharCount();
+  syncShareIfOpen();
 });
 
 for (const chip of document.querySelectorAll('.preset-chip')) {
@@ -2857,15 +2971,12 @@ for (const chip of document.querySelectorAll('.preset-chip')) {
     const text = (t()[key] || '');
     noteInput.value = cleanNote(text);
     updateCharCount();
-    if (!shareResult.hidden) {
-      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-      shareUrlInput.value = generatedUrl;
-    }
+    syncShareIfOpen();
     noteInput.focus({ preventScroll: true });
   };
 }
 
-// Copy helper with safe fallback
+// Copy helper with safe fallback (only reveals #shareUrl when clipboard copy fails)
 async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) {
@@ -2873,13 +2984,31 @@ async function copyText(text) {
       return true;
     }
   } catch {}
+  const wasHidden = shareUrlInput.hidden;
   try {
+    shareUrlInput.hidden = false;
+    shareUrlInput.value = text;
     shareUrlInput.focus();
     shareUrlInput.select();
     shareUrlInput.setSelectionRange(0, text.length);
-    return document.execCommand('copy');
+    const copied = document.execCommand('copy');
+    if (copied && wasHidden) shareUrlInput.hidden = true;
+    return copied;
   } catch {
     return false;
+  }
+}
+
+function showSharePanel(copiedOk) {
+  shareResult.hidden = false;
+  shareBtn.hidden = false;
+  shareBtn.classList.toggle('primary-share', typeof navigator.share === 'function');
+  shareBtn.classList.toggle('accent-outline', typeof navigator.share !== 'function');
+  shareUrlInput.hidden = copiedOk;
+  updateSharePreviewNote();
+  if (!copiedOk) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
   }
 }
 
@@ -2887,8 +3016,13 @@ el('prepareBtn').onclick = () => {
   generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
   shareUrlInput.value = generatedUrl;
   shareResult.hidden = false;
+  shareUrlInput.hidden = true;
   shareBtn.hidden = false;
+  shareBtn.classList.toggle('primary-share', typeof navigator.share === 'function');
+  shareBtn.classList.toggle('accent-outline', typeof navigator.share !== 'function');
+  updateSharePreviewNote();
   copyText(generatedUrl).then(ok => {
+    showSharePanel(ok);
     showToast(ok ? t().copiedToast : t().copyFail);
   });
 };
@@ -2897,6 +3031,11 @@ copyBtn.onclick = async () => {
   if (!generatedUrl) generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
   shareUrlInput.value = generatedUrl;
   const ok = await copyText(generatedUrl);
+  shareUrlInput.hidden = ok;
+  if (!ok) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
+  }
   showToast(ok ? t().copiedToast : t().copyFail);
 };
 
@@ -2913,6 +3052,11 @@ shareBtn.onclick = async () => {
     }
   }
   const ok = await copyText(generatedUrl);
+  shareUrlInput.hidden = ok;
+  if (!ok) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
+  }
   showToast(ok ? words.copiedToast : words.copyFail);
 };
 
@@ -2920,20 +3064,42 @@ el('previewHoldBtn').onclick = () => {
   switchMode('hold', { drink: selectedDrink, note: noteInput.value, preview: true });
 };
 
-// Receiver hold pad interactions (pointer + keyboard)
+function returnToPrepare() {
+  const prevDrink = selectedDrink;
+  const wasPreview = isPreviewing;
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+  }
+  switchMode('prepare');
+  selectDrink(prevDrink);
+  if (!wasPreview) {
+    shareResult.hidden = true;
+    shareUrlInput.hidden = true;
+    generatedUrl = '';
+  }
+}
+
+backEditBtn.onclick = returnToPrepare;
+
+// Receiver hold pad interactions (multi-touch Set + keyboard)
 cupPad.addEventListener('pointerdown', event => {
   if (mode !== 'hold' || holdState === 'revealed') return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  activePointerId = event.pointerId;
+  activePointers.add(event.pointerId);
   try { cupPad.setPointerCapture(event.pointerId); } catch {}
   event.preventDefault();
   beginHold();
 });
 cupPad.addEventListener('pointerup', event => {
-  if (activePointerId !== null && event.pointerId !== activePointerId) return;
-  endHold();
+  if (!activePointers.has(event.pointerId)) return;
+  activePointers.delete(event.pointerId);
+  if (activePointers.size === 0) endHold();
 });
-cupPad.addEventListener('pointercancel', () => endHold());
+cupPad.addEventListener('pointercancel', event => {
+  if (!activePointers.has(event.pointerId)) return;
+  activePointers.delete(event.pointerId);
+  if (activePointers.size === 0) endHold();
+});
 cupPad.addEventListener('contextmenu', event => {
   if (mode === 'hold' && holdState !== 'revealed') event.preventDefault();
 });
@@ -2953,11 +3119,17 @@ cupPad.addEventListener('keyup', event => {
   }
 });
 cupPad.addEventListener('blur', () => {
-  if (holdState === 'holding') endHold();
+  if (holdState === 'holding' || holdState === 'ready') {
+    activePointers.clear();
+    endHold();
+  }
 });
 
 window.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') endHold();
+  if (document.visibilityState !== 'visible') {
+    activePointers.clear();
+    endHold();
+  }
 });
 
 el('holdAgainBtn').onclick = () => {
@@ -2966,23 +3138,12 @@ el('holdAgainBtn').onclick = () => {
   renderHoldState();
 };
 
-el('sendAnotherBtn').onclick = () => {
-  const prevDrink = selectedDrink;
-  const wasPreview = isPreviewing;
-  if (location.protocol !== 'file:' && location.hash) {
-    history.replaceState(null, '', location.href.split('#')[0]);
-  }
-  switchMode('prepare');
-  selectDrink(prevDrink);
-  if (!wasPreview) {
-    shareResult.hidden = true;
-    generatedUrl = '';
-  }
-};
+sendAnotherBtn.onclick = returnToPrepare;
 
 window.addEventListener('hashchange', () => {
   const payload = parseHashPayload();
   if (payload) switchMode('hold', { drink: payload.drink, note: payload.note });
+  else switchMode('prepare');
 });
 
 // Initial boot

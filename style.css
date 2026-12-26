@@ -54,12 +54,13 @@ body[data-drink="water"] {
 
 * { box-sizing: border-box }
 
-:root { --top-gap: 40px }
+:root { --top-gap: 16px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px) }
+  :root { --top-gap: clamp(14px, 2.4svh, 32px) }
+  body[data-mode="hold"] { --top-gap: clamp(24px, 4.5svh, 52px) }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 12px }
 }
 
 body {
@@ -117,7 +118,7 @@ body {
   width: min(100%, 36rem);
   min-width: 0;
   display: grid;
-  gap: clamp(10px, 1.8vh, 18px);
+  gap: clamp(8px, 1.4vh, 14px);
 }
 
 body[data-mode="hold"] .shell {
@@ -203,20 +204,20 @@ button:active { filter: brightness(0.93) }
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  padding-block: clamp(4px, 1.5vh, 14px);
+  padding-block: 0;
 }
 
 body[data-mode="hold"] .stage-wrap {
   align-self: center;
-  padding-bottom: clamp(24px, 6vh, 56px);
-  gap: 18px;
+  padding-bottom: clamp(20px, 5vh, 48px);
+  gap: 14px;
 }
 
 .cup-stage {
   position: relative;
-  width: min(54vw, 212px);
+  width: min(40vw, 152px);
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
@@ -225,7 +226,7 @@ body[data-mode="hold"] .stage-wrap {
 
 @media (min-width: 520px) {
   .cup-stage {
-    width: 232px;
+    width: 184px;
   }
 }
 
@@ -301,7 +302,11 @@ body[data-state="revealed"] .ring-fill {
 
 .cup-art path,
 .cup-art ellipse {
-  transition: fill 0.45s ease, stop-color 0.45s ease;
+  transition: fill 0.45s ease;
+}
+
+.cup-art stop {
+  transition: stop-color 0.45s ease;
 }
 
 .cup-warm-layer {
@@ -330,14 +335,12 @@ body[data-state="revealed"] .ring-fill {
   100% { transform: translateY(-10px); opacity: 0 }
 }
 
-/* Note revealed gently above the wooden coaster */
+/* Note revealed gently above the wooden coaster (normal flow to prevent multi-line overlap) */
 .coaster-reveal {
-  position: absolute;
-  left: 50%;
-  bottom: -14px;
-  transform: translateX(-50%);
-  width: max(88%, 220px);
-  max-width: min(90vw, 340px);
+  position: relative;
+  z-index: 2;
+  margin-top: -18px;
+  width: min(88vw, 320px);
   padding: 10px 16px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(208, 180, 148, 0.96) 0%, rgba(182, 150, 118, 0.96) 100%);
@@ -361,8 +364,8 @@ body[data-state="revealed"] .ring-fill {
 }
 
 @keyframes riseNote {
-  from { opacity: 0; transform: translate(-50%, 10px) }
-  to { opacity: 1; transform: translate(-50%, 0) }
+  from { opacity: 0; transform: translateY(10px) }
+  to { opacity: 1; transform: translateY(0) }
 }
 
 /* Hold view text & actions */
@@ -375,6 +378,17 @@ body[data-state="revealed"] .ring-fill {
   text-align: center;
 }
 .hold-view[hidden] { display: none }
+
+.text-back-btn {
+  min-height: var(--tap-min);
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+.text-back-btn:hover { color: var(--ink); border-color: var(--line); background: var(--surface) }
+.text-back-btn[hidden] { display: none }
 
 .hold-hint {
   margin: 0;
@@ -415,14 +429,14 @@ body[data-state="ready"] .hold-hint {
 /* Prepare view */
 .prepare-view {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
 }
 .prepare-view[hidden] { display: none }
 
 .field-group {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .label-row {
@@ -554,8 +568,8 @@ body[data-state="ready"] .hold-hint {
 
 .share-result {
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -568,6 +582,13 @@ body[data-state="ready"] .hold-hint {
   color: var(--soft);
 }
 
+.share-default-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--accent);
+}
+.share-default-note[hidden] { display: none }
+
 .share-url {
   width: 100%;
   min-height: 44px;
@@ -579,6 +600,7 @@ body[data-state="ready"] .hold-hint {
   border-radius: 10px;
   user-select: text;
 }
+.share-url[hidden] { display: none }
 
 .share-actions {
   display: flex;
@@ -590,11 +612,19 @@ body[data-state="ready"] .hold-hint {
   flex: 1 0 auto;
 }
 
-/* Toast without layout shift */
+.primary-share {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Toast without layout shift (Top Layer via popover="manual" when supported) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  inset: auto auto max(20px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   padding: 9px 18px;

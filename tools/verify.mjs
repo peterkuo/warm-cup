@@ -317,24 +317,38 @@ test('app.js has no innerHTML sinks and uses safe URL hash helpers', () => {
   const app = read('app.js');
   assert.doesNotMatch(app, /\.innerHTML\b|\.outerHTML\b|document\.write\b|eval\s*\(|new Function\b/);
   assert.doesNotMatch(app, /localStorage\.clear\(|sessionStorage|indexedDB/);
+  assert.match(app, /new Set\(\)/);
+  assert.match(app, /isComposing/);
+  assert.match(read('style.css'), /\.cup-art\s+stop\s*\{[^}]*stop-color/);
+  assert.match(read('index.html'), /id="toast"[^>]*popover="manual"/);
   const fnSlice = app.slice(app.indexOf('function cleanNote('), app.indexOf('function switchMode('));
   const ctx = {
     DRINKS: ['hojicha', 'ginger', 'cocoa', 'water'],
     MAX_NOTE_CHARS: 20,
-    location: { href: 'https://peterkuo.github.io/warm-cup/', hash: '#d=ginger&m=' + encodeURIComponent('早點睡，明天再說！123456789012345') },
+    location: {
+      protocol: 'https:',
+      origin: 'https://peterkuo.github.io',
+      pathname: '/warm-cup/',
+      href: 'https://peterkuo.github.io/warm-cup/?lang=zh-TW&fbclid=123#old',
+      hash: '#d=ginger&m=' + encodeURIComponent('早點睡，明天再說！123456789012345')
+    },
     URLSearchParams,
     encodeURIComponent
   };
   const helpers = runInNewContext(
     app.match(/function cleanNote[\s\S]*?\n\}/)[0] + '\n' +
     app.match(/function buildShareHash[\s\S]*?\n\}/)[0] + '\n' +
-    app.match(/function parseHashPayload[\s\S]*?\n\}/)[0] + '\n({cleanNote, buildShareHash, parseHashPayload});',
+    app.match(/function buildShareUrl[\s\S]*?\n\}/)[0] + '\n' +
+    app.match(/function parseHashPayload[\s\S]*?\n\}/)[0] + '\n({cleanNote, buildShareHash, buildShareUrl, parseHashPayload});',
     ctx
   );
   assert.equal([...helpers.cleanNote('1234567890123456789012345')].length, 20);
   assert.equal(helpers.cleanNote('  <b>hi</b>  '), '<b>hi</b>');
   assert.equal(helpers.buildShareHash('invalid', '早安'), '#d=hojicha&m=' + encodeURIComponent('早安'));
   assert.equal(helpers.buildShareHash('cocoa', ''), '#d=cocoa');
+  const shareUrl = helpers.buildShareUrl('ginger', '晚安');
+  assert.equal(shareUrl, 'https://peterkuo.github.io/warm-cup/#d=ginger&m=' + encodeURIComponent('晚安'));
+  assert.doesNotMatch(shareUrl, /lang=|fbclid=/);
   const parsed = helpers.parseHashPayload();
   assert.equal(parsed.drink, 'ginger');
   assert.equal([...parsed.note].length, 20);

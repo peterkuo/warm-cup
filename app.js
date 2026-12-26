@@ -15,14 +15,17 @@ const noteInput = el('noteInput');
 const charCount = el('charCount');
 const shareResult = el('shareResult');
 const shareUrlInput = el('shareUrl');
+const shareDefaultNote = el('shareDefaultNote');
 const shareBtn = el('shareBtn');
 const copyBtn = el('copyBtn');
 const toastEl = el('toast');
 const coasterReveal = el('coasterReveal');
 const revealedNote = el('revealedNote');
 const holdHint = el('holdHint');
+const backEditBtn = el('backEditBtn');
 const closingLine = el('closingLine');
 const holdActions = el('holdActions');
+const sendAnotherBtn = el('sendAnotherBtn');
 const soundToggle = el('soundToggle');
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
@@ -58,7 +61,8 @@ let holdRaf = null;
 let holdStartedAt = 0;
 let warmth = 0;
 let lastFrameAt = 0;
-let activePointerId = null;
+const activePointers = new Set();
+let isComposingNote = false;
 
 // Safe global error fallback so users never see a frozen blank screen.
 function showFatalBanner() {
@@ -135,7 +139,13 @@ function showToast(msg) {
   if (toastTimer) clearTimeout(toastTimer);
   toastEl.textContent = msg;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try { toastEl.showPopover(); } catch {}
+  }
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try { toastEl.hidePopover(); } catch {}
+    }
     toastEl.hidden = true;
     toastTimer = null;
   }, 1800);
@@ -237,6 +247,7 @@ function renderHoldState() {
     cupPad.setAttribute('role', 'group');
     cupPad.removeAttribute('tabindex');
     coasterReveal.hidden = true;
+    backEditBtn.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     return;
@@ -246,29 +257,34 @@ function renderHoldState() {
 
   if (holdState === 'idle') {
     holdHint.textContent = words.holdPrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupAria);
   } else if (holdState === 'holding') {
     holdHint.textContent = words.holdingPrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupAria);
   } else if (holdState === 'ready') {
     holdHint.textContent = words.releasePrompt;
+    backEditBtn.hidden = !isPreviewing;
     coasterReveal.hidden = true;
     closingLine.hidden = true;
     holdActions.hidden = true;
     cupPad.setAttribute('aria-label', words.cupReadyAria);
   } else if (holdState === 'revealed') {
     holdHint.textContent = '';
+    backEditBtn.hidden = true;
     const noteText = incomingNote || words.defaultNote;
     revealedNote.textContent = noteText;
     coasterReveal.hidden = false;
     closingLine.textContent = words.closingLine;
     closingLine.hidden = false;
+    sendAnotherBtn.textContent = isPreviewing ? words.backToEdit : words.sendAnother;
     holdActions.hidden = false;
     cupPad.setAttribute('aria-label', words.cupRevealedAria + ' ' + noteText);
   }
@@ -316,8 +332,8 @@ function beginHold() {
 
 function endHold() {
   if (mode !== 'hold') return;
-  activePointerId = null;
   if (holdState === 'ready') {
+    activePointers.clear();
     stopResonance(false);
     cancelHoldLoop();
     holdState = 'revealed';
@@ -352,7 +368,9 @@ function buildShareHash(drink, rawNote) {
 }
 
 function buildShareUrl(drink, rawNote) {
-  const base = location.href.split('#')[0];
+  const base = location.protocol === 'file:'
+    ? location.href.split('#')[0].split('?')[0]
+    : location.origin + location.pathname;
   return base + buildShareHash(drink, rawNote);
 }
 
@@ -372,6 +390,7 @@ function parseHashPayload() {
 }
 
 function switchMode(nextMode, options = {}) {
+  activePointers.clear();
   cancelHoldLoop();
   stopResonance(true);
   mode = nextMode;
@@ -426,6 +445,7 @@ function translate() {
   }
   renderPrefs();
   renderHoldState();
+  updateSharePreviewNote();
 }
 
 // Language selector wiring
@@ -456,24 +476,50 @@ soundToggle.onclick = () => {
   renderPrefs();
 };
 
+function updateSharePreviewNote() {
+  if (shareResult.hidden) {
+    shareDefaultNote.hidden = true;
+    return;
+  }
+  const safe = cleanNote(noteInput.value);
+  if (!safe) {
+    const words = t();
+    shareDefaultNote.textContent = words.defaultNoteHint + ' ' + words.defaultNote;
+    shareDefaultNote.hidden = false;
+  } else {
+    shareDefaultNote.hidden = true;
+  }
+}
+
+function syncShareIfOpen() {
+  if (!shareResult.hidden) {
+    generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
+    shareUrlInput.value = generatedUrl;
+    updateSharePreviewNote();
+  }
+}
+
 // Drink choice buttons
 for (const btn of document.querySelectorAll('.drink-btn')) {
   btn.onclick = () => {
     selectDrink(btn.dataset.drinkChoice);
-    if (!shareResult.hidden) {
-      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-      shareUrlInput.value = generatedUrl;
-    }
+    syncShareIfOpen();
   };
 }
 
-// Note input & quick calm presets
-noteInput.addEventListener('input', () => {
+// Note input & quick calm presets (IME composition safe)
+noteInput.addEventListener('compositionstart', () => {
+  isComposingNote = true;
+});
+noteInput.addEventListener('compositionend', () => {
+  isComposingNote = false;
   updateCharCount();
-  if (!shareResult.hidden) {
-    generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-    shareUrlInput.value = generatedUrl;
-  }
+  syncShareIfOpen();
+});
+noteInput.addEventListener('input', event => {
+  if (event.isComposing || isComposingNote) return;
+  updateCharCount();
+  syncShareIfOpen();
 });
 
 for (const chip of document.querySelectorAll('.preset-chip')) {
@@ -482,15 +528,12 @@ for (const chip of document.querySelectorAll('.preset-chip')) {
     const text = (t()[key] || '');
     noteInput.value = cleanNote(text);
     updateCharCount();
-    if (!shareResult.hidden) {
-      generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
-      shareUrlInput.value = generatedUrl;
-    }
+    syncShareIfOpen();
     noteInput.focus({ preventScroll: true });
   };
 }
 
-// Copy helper with safe fallback
+// Copy helper with safe fallback (only reveals #shareUrl when clipboard copy fails)
 async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) {
@@ -498,13 +541,31 @@ async function copyText(text) {
       return true;
     }
   } catch {}
+  const wasHidden = shareUrlInput.hidden;
   try {
+    shareUrlInput.hidden = false;
+    shareUrlInput.value = text;
     shareUrlInput.focus();
     shareUrlInput.select();
     shareUrlInput.setSelectionRange(0, text.length);
-    return document.execCommand('copy');
+    const copied = document.execCommand('copy');
+    if (copied && wasHidden) shareUrlInput.hidden = true;
+    return copied;
   } catch {
     return false;
+  }
+}
+
+function showSharePanel(copiedOk) {
+  shareResult.hidden = false;
+  shareBtn.hidden = false;
+  shareBtn.classList.toggle('primary-share', typeof navigator.share === 'function');
+  shareBtn.classList.toggle('accent-outline', typeof navigator.share !== 'function');
+  shareUrlInput.hidden = copiedOk;
+  updateSharePreviewNote();
+  if (!copiedOk) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
   }
 }
 
@@ -512,8 +573,13 @@ el('prepareBtn').onclick = () => {
   generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
   shareUrlInput.value = generatedUrl;
   shareResult.hidden = false;
+  shareUrlInput.hidden = true;
   shareBtn.hidden = false;
+  shareBtn.classList.toggle('primary-share', typeof navigator.share === 'function');
+  shareBtn.classList.toggle('accent-outline', typeof navigator.share !== 'function');
+  updateSharePreviewNote();
   copyText(generatedUrl).then(ok => {
+    showSharePanel(ok);
     showToast(ok ? t().copiedToast : t().copyFail);
   });
 };
@@ -522,6 +588,11 @@ copyBtn.onclick = async () => {
   if (!generatedUrl) generatedUrl = buildShareUrl(selectedDrink, noteInput.value);
   shareUrlInput.value = generatedUrl;
   const ok = await copyText(generatedUrl);
+  shareUrlInput.hidden = ok;
+  if (!ok) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
+  }
   showToast(ok ? t().copiedToast : t().copyFail);
 };
 
@@ -538,6 +609,11 @@ shareBtn.onclick = async () => {
     }
   }
   const ok = await copyText(generatedUrl);
+  shareUrlInput.hidden = ok;
+  if (!ok) {
+    shareUrlInput.focus();
+    shareUrlInput.select();
+  }
   showToast(ok ? words.copiedToast : words.copyFail);
 };
 
@@ -545,20 +621,42 @@ el('previewHoldBtn').onclick = () => {
   switchMode('hold', { drink: selectedDrink, note: noteInput.value, preview: true });
 };
 
-// Receiver hold pad interactions (pointer + keyboard)
+function returnToPrepare() {
+  const prevDrink = selectedDrink;
+  const wasPreview = isPreviewing;
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+  }
+  switchMode('prepare');
+  selectDrink(prevDrink);
+  if (!wasPreview) {
+    shareResult.hidden = true;
+    shareUrlInput.hidden = true;
+    generatedUrl = '';
+  }
+}
+
+backEditBtn.onclick = returnToPrepare;
+
+// Receiver hold pad interactions (multi-touch Set + keyboard)
 cupPad.addEventListener('pointerdown', event => {
   if (mode !== 'hold' || holdState === 'revealed') return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  activePointerId = event.pointerId;
+  activePointers.add(event.pointerId);
   try { cupPad.setPointerCapture(event.pointerId); } catch {}
   event.preventDefault();
   beginHold();
 });
 cupPad.addEventListener('pointerup', event => {
-  if (activePointerId !== null && event.pointerId !== activePointerId) return;
-  endHold();
+  if (!activePointers.has(event.pointerId)) return;
+  activePointers.delete(event.pointerId);
+  if (activePointers.size === 0) endHold();
 });
-cupPad.addEventListener('pointercancel', () => endHold());
+cupPad.addEventListener('pointercancel', event => {
+  if (!activePointers.has(event.pointerId)) return;
+  activePointers.delete(event.pointerId);
+  if (activePointers.size === 0) endHold();
+});
 cupPad.addEventListener('contextmenu', event => {
   if (mode === 'hold' && holdState !== 'revealed') event.preventDefault();
 });
@@ -578,11 +676,17 @@ cupPad.addEventListener('keyup', event => {
   }
 });
 cupPad.addEventListener('blur', () => {
-  if (holdState === 'holding') endHold();
+  if (holdState === 'holding' || holdState === 'ready') {
+    activePointers.clear();
+    endHold();
+  }
 });
 
 window.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') endHold();
+  if (document.visibilityState !== 'visible') {
+    activePointers.clear();
+    endHold();
+  }
 });
 
 el('holdAgainBtn').onclick = () => {
@@ -591,23 +695,12 @@ el('holdAgainBtn').onclick = () => {
   renderHoldState();
 };
 
-el('sendAnotherBtn').onclick = () => {
-  const prevDrink = selectedDrink;
-  const wasPreview = isPreviewing;
-  if (location.protocol !== 'file:' && location.hash) {
-    history.replaceState(null, '', location.href.split('#')[0]);
-  }
-  switchMode('prepare');
-  selectDrink(prevDrink);
-  if (!wasPreview) {
-    shareResult.hidden = true;
-    generatedUrl = '';
-  }
-};
+sendAnotherBtn.onclick = returnToPrepare;
 
 window.addEventListener('hashchange', () => {
   const payload = parseHashPayload();
   if (payload) switchMode('hold', { drink: payload.drink, note: payload.note });
+  else switchMode('prepare');
 });
 
 // Initial boot

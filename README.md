@@ -4,7 +4,7 @@
 **Directory:** https://peterkuo.github.io/webApps/
 **Source:** https://github.com/peterkuo/warm-cup
 
-Warm Cup (`v001 · Beta`) is a quiet, zero-upload static web app for sending a warm drink and a short note (up to 20 characters) without sounding overly sentimental.
+Warm Cup (`v002 · Beta`) is a quiet, zero-upload static web app for sending a warm drink and a short note (up to 20 characters) without sounding overly sentimental.
 
 - **Prepare:** Pick a ceramic cup of roasted tea, ginger tea, hot cocoa, or warm water. Write a short line (or tap one of four calm presets) and tap **Prepare link**. Both choices are encoded into the URL `#` fragment—nothing is uploaded to any server.
 - **Hold & reveal:** The receiver sees only a quiet ceramic cup and faint rising steam. Press and hold for **2.5 seconds** with both hands: a soft amber warmth blooms around the clay body alongside a gentle synthesized water-bowl resonance (optional). Release after it warms, and the message rises on the wooden coaster above *"Sip it slow. No need to reply."*
