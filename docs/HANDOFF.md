@@ -61,3 +61,5 @@ node --test tools/verify.mjs
 - 本機 GitHub OAuth Token 僅具 `gist`、`read:org`、`repo` scope，缺少 `workflow` scope，故首版未推送 `.github/workflows/verify.yml`（可日後補授權再加回）。
 - URL hash 含文字內容，會存在於通訊軟體與瀏覽器歷史紀錄；不可用於密碼或敏感個資。
 - 建議 `webApps` 批次 `flush` 消化 `warm-cup` 投遞箱，並在 Beta 轉正前執行 5 角色黑盒假人驗貨（Persona QA）。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
