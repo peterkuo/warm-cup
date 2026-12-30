@@ -10,6 +10,7 @@ const HOLD_MS = 2500;
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
+const cupAnchor = el('cupAnchor');
 const cupPad = el('cupPad');
 const noteInput = el('noteInput');
 const charCount = el('charCount');
@@ -74,6 +75,7 @@ window.addEventListener('unhandledrejection', showFatalBanner);
 el('errorResetBtn').onclick = () => {
   try { localStorage.removeItem(PREF_KEY); } catch {}
   try { localStorage.removeItem(LANG_KEY); } catch {}
+  try { localStorage.removeItem('warm-cup.backdropCfg'); } catch {}
   prefs = { schemaVersion: PREF_SCHEMA, sound: true };
   choice = undefined;
   el('errorBanner').hidden = true;
@@ -151,9 +153,40 @@ function showToast(msg) {
   }, 1800);
 }
 
+function hideToast() {
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+  }
+  if (typeof toastEl.hidePopover === 'function') {
+    try { toastEl.hidePopover(); } catch {}
+  }
+  toastEl.hidden = true;
+}
+
+const helpDlg = document.getElementById('helpDialog') || document.querySelector('dialog[aria-labelledby="guide"]');
+const backdrop = typeof createRealBackdrop === 'function' ? createRealBackdrop({
+  slug: 'warm-cup',
+  mode: 'dom',
+  anchor: 'desk',
+  domContactShadow: false,
+  dialog: helpDlg,
+  stageEl: cupAnchor || cupPad,
+  showToast,
+  onChange: () => {},
+  onEnterFraming: () => {
+    hideToast();
+    document.documentElement.classList.add('is-framing');
+  },
+  onExitFraming: () => {
+    document.documentElement.classList.remove('is-framing');
+  }
+}) : null;
+globalThis.webAppCanReload = () => !(backdrop && backdrop.isFraming());
 // Gentle ceramic water-bowl resonance synthesized strictly during the 2.5s active hold.
 // Stops and disconnects immediately on release or completion (no silent background audio).
 let audioCtx = null;
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { audioCtx?.suspend().catch(() => {}); });
 let activeSound = null;
 
 function stopResonance(immediate) {
@@ -437,6 +470,7 @@ function translate() {
   setRichText(el('helpSend'), words.helpSend);
   setRichText(el('helpHold'), words.helpHold);
   setRichText(el('helpPrivacy'), words.helpPrivacy);
+  if (el('helpBackdrop')) setRichText(el('helpBackdrop'), words.helpBackdrop);
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
@@ -578,10 +612,6 @@ el('prepareBtn').onclick = () => {
   shareBtn.classList.toggle('primary-share', typeof navigator.share === 'function');
   shareBtn.classList.toggle('accent-outline', typeof navigator.share !== 'function');
   updateSharePreviewNote();
-  copyText(generatedUrl).then(ok => {
-    showSharePanel(ok);
-    showToast(ok ? t().copiedToast : t().copyFail);
-  });
 };
 
 copyBtn.onclick = async () => {
@@ -640,6 +670,7 @@ backEditBtn.onclick = returnToPrepare;
 
 // Receiver hold pad interactions (multi-touch Set + keyboard)
 cupPad.addEventListener('pointerdown', event => {
+  if (backdrop && backdrop.isFraming()) return;
   if (mode !== 'hold' || holdState === 'revealed') return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   activePointers.add(event.pointerId);
@@ -662,6 +693,7 @@ cupPad.addEventListener('contextmenu', event => {
 });
 
 cupPad.addEventListener('keydown', event => {
+  if (backdrop && backdrop.isFraming()) return;
   if (mode !== 'hold' || holdState === 'revealed') return;
   if (event.key === ' ' || event.key === 'Enter') {
     event.preventDefault();

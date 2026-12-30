@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./real-backdrop.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -30,20 +31,21 @@
     <span data-text="errorBanner">Something went wrong. Reset preferences and reload.</span>
     <button id="errorResetBtn" type="button" data-text="errorReset">Reset &amp; reload</button>
   </div>
-  <main class="shell">
+  <main id="stage" class="shell">
     <header class="topbar">
       <div class="brand-line">
         <strong id="appTitle" data-text="appTitle">Warm Cup</strong>
         <small id="releaseLine" dir="ltr"><span id="version">v002 · Beta</span> <span id="byline">by TaiOne</span></small>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
+
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
     <section class="stage-wrap" aria-live="polite">
-      <div id="cupPad" class="cup-stage" role="group" aria-label="Ceramic cup preview">
+      <div id="cupAnchor" class="cup-anchor">
+        <div id="cupPad" class="cup-stage" role="group" aria-label="Ceramic cup preview">
         <div class="ambient-glow" aria-hidden="true"></div>
         <svg class="progress-ring" viewBox="0 0 260 260" aria-hidden="true">
           <circle class="ring-track" cx="130" cy="130" r="118" />
@@ -96,7 +98,7 @@
           </g>
 
           <!-- Soft shadow under coaster -->
-          <ellipse cx="130" cy="196" rx="84" ry="11" fill="#4f3d2d" opacity="0.16" />
+          <ellipse class="coaster-shadow" cx="130" cy="196" rx="84" ry="11" fill="#4f3d2d" opacity="0.16" />
 
           <!-- Wooden coaster -->
           <path d="M51 180 L51 189 A79 12 0 0 0 209 189 L209 180 Z" fill="url(#coasterEdge)" />
@@ -139,6 +141,7 @@
       <!-- Revealed coaster note plaque (receivers only, shown after releasing a full 2.5s hold) -->
       <div id="coasterReveal" class="coaster-reveal" hidden>
         <p id="revealedNote" class="coaster-note"></p>
+      </div>
       </div>
 
       <!-- HOLD VIEW CONTROLS -->
@@ -198,7 +201,7 @@
         <p class="share-caption" data-text="linkReady">Tucked into a private link. Nothing is uploaded.</p>
         <p id="shareDefaultNote" class="share-default-note" hidden></p>
         <input id="shareUrl" class="share-url" type="text" readonly dir="ltr" aria-label="Shareable link" hidden>
-        <div class="share-actions">
+        <div id="share" class="share-actions">
           <button id="shareBtn" type="button" class="ghost-btn accent-outline" data-text="shareLink">Share link</button>
           <button id="copyBtn" type="button" class="ghost-btn" data-text="copyLink">Copy link</button>
           <button id="previewHoldBtn" type="button" class="ghost-btn" data-text="previewHold">Try holding it</button>
@@ -209,16 +212,20 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
-  <dialog aria-labelledby="guide">
+  <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <div class="lang-row">
+      <select id="language" aria-label="Language"></select>
+    </div>
 
     <h3 data-text="helpTitle">How it works</h3>
-    <p id="helpSend" class="help-para"></p>
-    <p id="helpHold" class="help-para"></p>
-    <p id="helpPrivacy" class="help-para"></p>
+    <p id="helpSend" class="help-para">Pick a drink and write a short note (up to 20 chars), then tap Prepare link. Your note is tucked into the URL # fragment so you can send it right away.</p>
+    <p id="helpHold" class="help-para">The receiver sees a quiet ceramic cup. Press and hold for 2.5 seconds to warm it in both hands; let go and the note rises on the wooden coaster.</p>
+    <p id="helpPrivacy" class="help-para">Zero uploads. Nothing leaves the link hash—no server, no accounts, and no notes in analytics. Avoid putting secrets or sensitive details inside links.</p>
+    <p id="helpBackdrop" class="help-para">Import, drag, or paste a real desk or table photo under ? → Background, then use Adjust framing to align the ceramic cup and depth blur before locking.</p>
 
     <h3 data-text="prefsTitle">Preferences</h3>
     <div class="pref-row">
@@ -252,7 +259,7 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=warm-cup&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>

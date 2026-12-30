@@ -27,22 +27,33 @@ function enableDownload() {
 export function stripAllowedFooterLinks(html) {
   return String(html || '')
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
-    .replace(/<a id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
 }
 
 export function fixedHTML(html, version, license) {
-  const sanitized = stripAllowedFooterLinks(html);
+  // Only the published v003 used this exact link. Preserve its original markup in the archive.
+  const legacyLink = "<a id=\"otherApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"otherApps\">More apps by TaiOne ↗</a>";
+  const legacy = version === 'v003';
+  const directory = legacy ? legacyLink : "<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"otherApps\">";
+  if (html.split(directory).length !== 2) throw Error('Expected one directory link for '+version);
+  const checkedHtml = legacy ? html.replace(legacyLink, '') : html;
+  const sanitized = stripAllowedFooterLinks(checkedHtml);
   if (!/^v\d{3,}$/.test(version) || !html.includes("const RELEASE = '"+version+"';") ||
       !html.includes('<head>') || !html.includes('</body>') ||
       !license.trim() || !html.includes(license.trim().replaceAll('&','&amp;').replaceAll('<','&lt;')) ||
-      /(?:href|src)\s*=|serviceWorker|goatcounter|\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/i.test(sanitized))
+      /(?<![.\w])(?:href|src)\s*=|serviceWorker|goatcounter|\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/i.test(sanitized))
     throw Error('Review offline content and license before archiving '+version);
 
   const key = 'archive:warm-cup:'+version+':';
-  const isolated = html.replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g,
-    (_,method)=>"localStorage."+method+"('"+key+"' + ");
-  if (/\blocalStorage\b|sessionStorage|indexedDB|document\.cookie|caches\.|navigator\.storage/.test(
-      html.replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g,'')))
+  const isolated = html
+    .replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g,
+      (_,method)=>"localStorage."+method+"('"+key+"' + ")
+    .replace(/\bindexedDB\.open\(/g, "indexedDB.open('"+key+"' + ");
+  const storageCheck = html
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g, '')
+    .replace(/\bindexedDB\.open\(/g, '');
+  if (/\blocalStorage\b|sessionStorage|indexedDB|document\.cookie|caches\.|navigator\.storage/.test(storageCheck))
     throw Error('Review storage isolation for '+version);
 
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";

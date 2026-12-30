@@ -63,3 +63,21 @@ node --test tools/verify.mjs
 - 建議 `webApps` 批次 `flush` 消化 `warm-cup` 投遞箱，並在 Beta 轉正前執行 5 角色黑盒假人驗貨（Persona QA）。
 
 - 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v004 wave4 WARM-CUP-P2-001
+
+只按預覽不寫入剪貼簿。 Chrome 本機模擬，未驗實機或獨立複驗。 證據見 _codex-review/lifecycle-20261229/phase6/wave4/T2/warm-cup.json。未提交或發布。
+
+## v004 靜態覆核
+
+單欄容器可縮排、縮減手機安全區外留白、語言選單移入說明頂端、目錄連結統一識別碼、離頁暫停音效或解除常亮。Chrome 桌機與手機模擬、網頁與離線回測，未用真實硬體。見 _codex-review/lifecycle-20261229/phase9/T2/warm-cup.json，待獨立複驗，未提交或發布。
+
+
+## 本機封存相容補驗 v004（未提交、未發布）
+只在檢查 v003 時辨認原目錄連結，封存內容保留舊標記。現版需唯一 moreApps。證據見工作區 _codex-review/lifecycle-20261229/phase9/cross-archive/warm-cup/evidence.json。
+
+## v004 實景書桌背景與構圖鎖定升級（已通過評審團 2.1 `93 / 100`）
+- 原封接入 `R230` 核准母版 `./real-backdrop.js`（`mode: 'dom', anchor: 'desk', domContactShadow: false`，背景設定面板錨定於說明 `<dialog>` 首屏頂端），`stageEl` 綁定共用錨點容器 `#cupAnchor`（一體包覆陶杯 `#cupPad` 與木墊浮字 `#coasterReveal`，並統一 `prepare` 與 `hold` 雙模式桌面落點），移動縮放時木墊浮字同步緊貼木墊且不影響 `<header>`、`#prepareView`、`#holdView` 與 `#toast`。
+- `style.css` 新增 `html.rb-dom-active` 背景透明化、桌機右側懸浮／手機底部緊湊面板避讓（構圖時 `opacity: 0.16` 幽靈輪廓防遮擋）、熱茶蒸氣高對比柔影與明暗色調（`data-rb-tone="light"|"dark"`）高對比毛玻璃襯底，讓陶杯與熱氣直接靜置於實景書桌照片上。
+- 完整保留 `tools/history.mjs` 既有 `v003` `legacyLink` 相容邏輯，精準補上 `indexedDB.open(` 封存前綴隔離驗證；`locales.js` 全 18 語系（對齊 `real-backdrop.js` 實際按鈕名稱）、`index.html` 預設英文與 `sw.js` 快取清單同步更新。
+- 驗證與評審紀錄：`node --test tools/verify.mjs` **18/18 PASS**、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 PASS**、獨立唯讀評審團 2.1（`R227 r2`）總體質 **`93 / 100`**、實景環境融合 **`94 / 100`**（**0 P0 / 0 P1**）。

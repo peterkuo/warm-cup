@@ -65,6 +65,7 @@ body[data-drink="water"] {
 }
 
 body {
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   min-height: 100vh;
@@ -116,6 +117,7 @@ body {
 }
 
 .shell {
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 36rem);
   min-width: 0;
   display: grid;
@@ -214,6 +216,12 @@ body[data-mode="hold"] .stage-wrap {
   align-self: center;
   padding-bottom: clamp(20px, 5vh, 48px);
   gap: 14px;
+}
+
+.cup-anchor {
+  position: relative;
+  display: grid;
+  justify-items: center;
 }
 
 .cup-stage {
@@ -429,6 +437,7 @@ body[data-state="ready"] .hold-hint {
 
 /* Prepare view */
 .prepare-view {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 12px;
   width: 100%;
@@ -436,6 +445,7 @@ body[data-state="ready"] .hold-hint {
 .prepare-view[hidden] { display: none }
 
 .field-group {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
 }
@@ -568,6 +578,7 @@ body[data-state="ready"] .hold-hint {
 }
 
 .share-result {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -724,4 +735,249 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
   .steam { opacity: 0.22 }
+}
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
+}
+
+dialog #language { display: block; margin: 8px 0; min-height: 44px; max-width: 100%; }
+
+/* Real-world desk photo backdrop integration (mode: 'dom', anchor: 'desk') */
+html.rb-dom-active,
+html.rb-dom-active body {
+  --top-gap: 18px;
+  background: transparent !important;
+}
+
+html.rb-dom-active .toast {
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  bottom: auto;
+}
+
+html.rb-dom-active .shell,
+html.rb-dom-active body[data-mode="hold"] .shell {
+  width: min(100%, 76rem);
+  min-height: 0;
+  grid-template-rows: auto auto;
+}
+
+html.rb-dom-active .steam-group {
+  stroke: rgba(255, 250, 243, 0.84);
+  filter: drop-shadow(0 1px 2px rgba(45, 34, 24, 0.30));
+}
+
+html.rb-dom-active .coaster-shadow {
+  fill: #241911;
+  opacity: 0.30;
+}
+
+/* Unified cup-anchor desk baseline across prepare & hold so mode switches never shift the locked cup */
+html.rb-dom-active .cup-anchor {
+  width: 224px;
+  height: 224px;
+}
+
+html.rb-dom-active .cup-stage,
+html.rb-dom-active body[data-mode="hold"] .cup-stage {
+  width: 224px;
+  height: 224px;
+}
+
+html.rb-dom-active .coaster-reveal {
+  position: absolute;
+  top: calc(100% - 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0;
+  width: min(86vw, 290px);
+  animation: riseNoteAnchored 0.6s ease both;
+}
+
+@keyframes riseNoteAnchored {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+html.rb-dom-active body[data-state="revealed"] .hold-view {
+  padding-top: 44px;
+}
+
+@media (min-width: 860px) {
+  html.rb-dom-active .stage-wrap,
+  html.rb-dom-active body[data-mode="hold"] .stage-wrap {
+    align-self: start;
+    justify-items: center;
+    align-content: start;
+    width: calc(100% - 396px);
+    margin-right: auto;
+    padding-top: clamp(180px, calc(74dvh - 280px), 360px);
+    padding-bottom: 16px;
+    gap: 12px;
+  }
+
+  html.rb-dom-active #prepareView {
+    position: fixed;
+    right: 22px;
+    top: 76px;
+    width: min(364px, 36vw);
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    z-index: 6;
+  }
+
+  html.rb-dom-active #prepareView .drink-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 859px) {
+  html.rb-dom-active,
+  html.rb-dom-active body {
+    --top-gap: 12px;
+  }
+
+  html.rb-dom-active .cup-anchor,
+  html.rb-dom-active .cup-stage,
+  html.rb-dom-active body[data-mode="hold"] .cup-stage {
+    width: 176px;
+    height: 176px;
+  }
+
+  html.rb-dom-active .stage-wrap,
+  html.rb-dom-active body[data-mode="hold"] .stage-wrap {
+    align-self: start;
+    justify-items: center;
+    align-content: start;
+    width: 100%;
+    padding-top: clamp(96px, calc(68dvh - 230px), 352px);
+    padding-bottom: 10px;
+    gap: 10px;
+  }
+
+  html.rb-dom-active #prepareView {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 30dvh;
+    overflow-y: auto;
+    z-index: 6;
+    padding: 9px 11px;
+    gap: 7px;
+  }
+}
+
+/* Subtle ghost preview during framing so user sees panel reserve zone without desk occlusion */
+html.is-framing #prepareView,
+html.is-framing #holdView {
+  opacity: 0.16 !important;
+  pointer-events: none !important;
+}
+
+/* Topbar & card glass pills (light photo default + dark photo high-contrast adaptation) */
+html.rb-dom-active .topbar .brand-line {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(250, 246, 238, 0.86);
+  border: 1px solid rgba(217, 206, 188, 0.80);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.rb-dom-active .topbar #appTitle {
+  color: #2b241f !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active .topbar #releaseLine,
+html.rb-dom-active .topbar #version,
+html.rb-dom-active .topbar #byline {
+  color: #66584b !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active .topbar #help {
+  background: rgba(250, 246, 238, 0.88) !important;
+  border: 1px solid rgba(217, 206, 188, 0.84) !important;
+  color: #2b241f !important;
+  text-shadow: none !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.rb-dom-active .prepare-view {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(250, 246, 238, 0.82);
+  border: 1px solid rgba(217, 206, 188, 0.82);
+  box-shadow: 0 12px 32px rgba(32, 24, 18, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html.rb-dom-active .preset-chip {
+  background: rgba(250, 246, 238, 0.84);
+}
+
+html.rb-dom-active .hold-hint,
+html.rb-dom-active .closing-line {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(250, 246, 238, 0.84);
+  border: 1px solid rgba(217, 206, 188, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .topbar .brand-line {
+  background: rgba(20, 18, 16, 0.76) !important;
+  border-color: rgba(255, 245, 230, 0.20) !important;
+  color: #f6f4ef !important;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .topbar #appTitle {
+  color: #f6f4ef !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .topbar #releaseLine,
+html.rb-dom-active[data-rb-tone="dark"] .topbar #version,
+html.rb-dom-active[data-rb-tone="dark"] .topbar #byline {
+  color: #d8cfc2 !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .topbar #help {
+  background: rgba(20, 18, 16, 0.78) !important;
+  border-color: rgba(255, 245, 230, 0.22) !important;
+  color: #f6f4ef !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .hold-hint,
+html.rb-dom-active[data-rb-tone="dark"] .closing-line {
+  background: rgba(20, 18, 16, 0.76);
+  border-color: rgba(255, 245, 230, 0.18);
+  color: #f6f4ef;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .prepare-view,
+html.rb-dom-active[data-rb-tone="dark"] .share-result {
+  background: rgba(24, 20, 17, 0.82);
+  border-color: rgba(255, 245, 230, 0.18);
+  color: #f6f4ef;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .field-label,
+html.rb-dom-active[data-rb-tone="dark"] .char-count,
+html.rb-dom-active[data-rb-tone="dark"] .share-caption {
+  color: #dfd4c5;
+}
+
+html.rb-dom-active[data-rb-tone="dark"] .preset-chip {
+  background: rgba(46, 39, 33, 0.84);
+  border-color: rgba(255, 245, 230, 0.20);
+  color: #efe6d8;
 }

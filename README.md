@@ -8,6 +8,7 @@ Warm Cup (`v002 · Beta`) is a quiet, zero-upload static web app for sending a w
 
 - **Prepare:** Pick a ceramic cup of roasted tea, ginger tea, hot cocoa, or warm water. Write a short line (or tap one of four calm presets) and tap **Prepare link**. Both choices are encoded into the URL `#` fragment—nothing is uploaded to any server.
 - **Hold & reveal:** The receiver sees only a quiet ceramic cup and faint rising steam. Press and hold for **2.5 seconds** with both hands: a soft amber warmth blooms around the clay body alongside a gentle synthesized water-bowl resonance (optional). Release after it warms, and the message rises on the wooden coaster above *"Sip it slow. No need to reply."*
+- **Real-world desk backdrop & framing:** Import, drag-and-drop, or paste a photo of your own desk or table under **? → Background**, align the ceramic cup and wooden coaster onto your tabletop with soft depth-of-field blur, and lock the framing locally on your device.
 
 ## Platforms & Add to Home Screen
 

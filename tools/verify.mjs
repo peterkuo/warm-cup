@@ -42,9 +42,9 @@ test('one portable file with same version, full license, and allowlisted footer 
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = stripAllowedFooterLinks(html);
-  assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
+  assert.doesNotMatch(stripped, /(?<![.\w])(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=warm-cup&amp;lang=en"/);
-  assert.match(html, /id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/"/);
+  assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/"/);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline.html" download="warm-cup\.html"/);
 });
@@ -294,8 +294,8 @@ test('archive index is complete, newest first, with isolated, fixed, licensed co
     assert.ok(html.includes("const RELEASE = '"+version+"';"));
     assert.match(html,/Content-Security-Policy.*default-src 'none'/);
     assert.match(html,/MIT License/);
-    assert.doesNotMatch(html,/serviceWorker|goatcounter|indexedDB|sessionStorage|\bfetch\s*\(/i);
-    for (const call of html.matchAll(/localStorage\.\w+\((.*)/g)) {
+    assert.doesNotMatch(html.replace(/\bindexedDB\.open\(/g, ''),/serviceWorker|goatcounter|indexedDB|sessionStorage|\bfetch\s*\(/i);
+    for (const call of html.matchAll(/(?:localStorage\.\w+|indexedDB\.open)\((.*)/g)) {
       assert.ok(call[1].startsWith("'archive:warm-cup:"+version+":' + "),file);
     }
   }

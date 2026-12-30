@@ -2,6 +2,7 @@
 
 // Preserve any active hold or unsent note draft before allowing an automatic reload.
 function canApplyUpdate() {
+  if (typeof globalThis.webAppCanReload === 'function' && !globalThis.webAppCanReload()) return false;
   if (typeof isHoldingCup === 'function' && isHoldingCup()) return false;
   if (typeof hasUnsentDraft === 'function' && hasUnsentDraft()) return false;
   return true;
